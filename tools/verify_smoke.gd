@@ -121,7 +121,11 @@ func _run() -> void:
 
 	# 5. 完整 Q1 -> Q4 闭环（2天空白期 -> 立项页 -> 3天开罗式灌分制作期 -> D-DAY仪式 -> 后台 -> 安可 -> 下季空白期）
 	for s_idx in range(4):
-		# A. 2天空白期养人
+		# A. 2天空白期养人（验证方案2：外部专业进修学院带通勤标志）
+		if s_idx == 0:
+			var crs_res: Dictionary = KpopPrepRules.do_course(db, st, "vocal")
+			if not bool(crs_res.get("ok", false)) or not bool(crs_res.get("use_commute", false)):
+				fails.append("Plan 2 external academy course should succeed and trigger use_commute!")
 		while st.phase == "prep" and st.prep_stage == "offseason":
 			if st.ap >= 1 and not st.phone_bubbles.is_empty():
 				KpopPrepRules.do_phone_bubble(db, st, 0)

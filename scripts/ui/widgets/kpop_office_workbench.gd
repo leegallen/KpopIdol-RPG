@@ -4,6 +4,7 @@ extends Control
 ## 队长办公室 · 老板工作台界面（无 Q 版小人、无房东、零二次弹窗：企划立项/新歌进度/宿敌情报/商演直派/卡册）
 
 signal kickoff_requested
+signal concept_polish_requested
 signal gig_dispatched(member_idx: int)
 signal binder_requested
 
@@ -59,7 +60,7 @@ func _build_project_card(db: KpopDataLoader, state: KpopRunState) -> PanelContai
 	if state.is_offseason():
 		vb.add_child(KpopUiStyle.make_label("📅 空白期休整与经营（余 %d 天）" % state.prep_days_left, 16, KpopUiStyle.COL_GOLD))
 		vb.add_child(KpopUiStyle.make_label(
-			"空白期适合：去练习室打基本功/解锁新曲风、接商演攒经费、去【首尔外出】找房东朴大叔扩建工作室或升级保姆车。",
+			"空白期适合：去【首尔外出】上专业进修课解锁新曲风/找朴大叔扩建换车、在办公室接商演攒经费，或去练习室看队友状态。",
 			12, KpopUiStyle.COL_TEXT, true
 		))
 		vb.add_child(KpopUiStyle.make_label(
@@ -110,9 +111,16 @@ func _build_project_card(db: KpopDataLoader, state: KpopRunState) -> PanelContai
 			h.add_child(pb)
 			h.add_child(KpopUiStyle.make_label("歌+%d ➔ %d" % [int(row_d[1]), int(row_d[2])], 12, row_d[3]))
 		vb.add_child(KpopUiStyle.make_label(
-			"当前预估总分：%d  vs  宿敌 %d（去练习室/弘大继续灌分！）" % [int(calc["total"]), int(calc["rival_total"])],
-			13, KpopUiStyle.COL_GREEN if int(calc["total"]) >= int(calc["rival_total"]) else KpopUiStyle.COL_GOLD
+			"当前预估总分：%d  vs  宿敌 %d（练习室录唱编舞 / 弘大拍预热 / 办公室打磨企划）" % [int(calc["total"]), int(calc["rival_total"])],
+			12, KpopUiStyle.COL_GREEN if int(calc["total"]) >= int(calc["rival_total"]) else KpopUiStyle.COL_GOLD, true
 		))
+		var pol := Button.new()
+		pol.text = "🎨 办公室全案视觉打磨 (1 AP · 三项均衡灌分)"
+		pol.custom_minimum_size = Vector2(0, 34)
+		pol.disabled = (state.ap < 1)
+		KpopUiStyle.style_button(pol, KpopUiStyle.COL_VIOLET, true, 10)
+		pol.pressed.connect(func() -> void: concept_polish_requested.emit())
+		vb.add_child(pol)
 	return p
 
 

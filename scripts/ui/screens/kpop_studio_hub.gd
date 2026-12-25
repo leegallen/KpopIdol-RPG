@@ -53,6 +53,9 @@ func _build_shell() -> void:
 	_office_workbench = KpopOfficeWorkbench.new()
 	_office_workbench.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_office_workbench.kickoff_requested.connect(func() -> void: kickoff_requested.emit())
+	_office_workbench.concept_polish_requested.connect(func() -> void:
+		_emit_action(KpopPrepRules.do_practice_station(_db, _state, "concept"))
+	)
 	_office_workbench.gig_dispatched.connect(_on_gig_dispatched)
 	_office_workbench.binder_requested.connect(func() -> void: modals.open_office_binder(_db, _state, _tooltip))
 	_office_workbench.visible = false
@@ -166,7 +169,7 @@ func _setup_office_workbench() -> void:
 
 func _setup_practice_world() -> void:
 	var prod: bool = _state.is_production()
-	_room_lbl.text = "🎤 成员练习室（%s · 点击小人查档案 · F3 调试）" % ("制作期：点工位给新歌灌分！" if prod else "空白期：点设施练课解锁曲风")
+	_room_lbl.text = "🎤 成员练习室（%s · 点击小人查档案 · F3 调试）" % ("制作期：点电钢录唱 / 点地板编舞灌分！" if prod else "空白期：自由休息与互动 · 基础进修课在【首尔外出】")
 	if prod:
 		var spj: Dictionary = _state.song_project
 		var calc: Dictionary = KpopComebackRules.compute_score_breakdown(_db, _state)
@@ -181,31 +184,20 @@ func _setup_practice_world() -> void:
 		Vector2(935, 610), Vector2(285, 610), Vector2(365, 558)
 	])
 	var stations: Dictionary = {
-		"vocal":   [Vector2(435, 522), Vector2(495, 552), Vector2(395, 578), Vector2(545, 525)],
-		"stage":   [Vector2(495, 545), Vector2(595, 565), Vector2(695, 565), Vector2(795, 545)],
-		"charm":   [Vector2(855, 525), Vector2(780, 558), Vector2(860, 588), Vector2(705, 530)],
-		"concept": [Vector2(760, 518), Vector2(845, 535), Vector2(680, 548), Vector2(815, 585)]
+		"vocal": [Vector2(435, 522), Vector2(495, 552), Vector2(395, 578), Vector2(545, 525)],
+		"stage": [Vector2(495, 545), Vector2(595, 565), Vector2(695, 565), Vector2(795, 545)]
 	}
 	room_stage.configure_room("practice", poly, stations, _state.group_name)
 
-	var ts: Dictionary = _state.get_team_stats(int(_state.song_project.get("center_idx", 0)))
-	var pins: Array = []
+	# 方案 2：空白期练习室清爽无课点（专注队友互动）；制作期仅保留 2 个真实排练工位（电钢录唱 + 木地板编舞）！
 	if prod:
-		pins = [
-			["vocal", "录唱", "+%d" % int(round(float(ts["team_vocal"]) * 3.0)), Vector2(235, 425), KpopUiStyle.COL_CYAN, "棚内录唱制作 (1 AP)", "🎵 往新歌灌入音乐实力分（吃全团 Vocal，触发灵光暴击再 +100！）"],
-			["stage", "编舞", "+%d" % int(round(float(ts["team_stage"]) * 3.0)), Vector2(640, 395), KpopUiStyle.COL_PINK, "主打编舞抠拍 (1 AP)", "🔥 往新歌灌入舞台表现分（吃全团 Stage，暴击再 +100！）"],
-			["charm", "预告", "+%d" % int(round(float(ts["team_charm"]) * 3.0)), Vector2(965, 345), KpopUiStyle.COL_GOLD, "预告定妆拍摄 (1 AP)", "📣 往新歌灌入粉丝宣发分 + 粉丝 +400（吃全团 Charm，暴击 +100！）"],
-			["concept", "企划", "全项+", Vector2(1130, 365), KpopUiStyle.COL_VIOLET, "全案视觉打磨 (1 AP)", "★ 均衡往新歌三项同时灌分，适合全面补强！"]
+		var ts: Dictionary = _state.get_team_stats(int(_state.song_project.get("center_idx", 0)))
+		var pins: Array = [
+			["vocal", "录唱", "+%d" % int(round(float(ts["team_vocal"]) * 3.0)), Vector2(235, 425), KpopUiStyle.COL_CYAN, "棚内录唱合练 (1 AP)", "🎵 往新歌灌入音乐实力分（吃全团 Vocal，触发灵光暴击再 +100！）"],
+			["stage", "编舞", "+%d" % int(round(float(ts["team_stage"]) * 3.0)), Vector2(640, 395), KpopUiStyle.COL_PINK, "主打编舞合练 (1 AP)", "🔥 往新歌灌入舞台表现分（吃全团 Stage，暴击再 +100！）"]
 		]
-	else:
-		pins = [
-			["vocal", "声乐", "%d%%" % int(_state.course_progress.get("vocal", 0)), Vector2(235, 425), KpopUiStyle.COL_CYAN, "声乐基本功课 (1 AP)", "🎤 全团 Vocal +5（特长 +7）· 疲劳 +10 · 进度 +50%（2次解锁新曲风）"],
-			["stage", "舞台", "%d%%" % int(_state.course_progress.get("stage", 0)), Vector2(640, 395), KpopUiStyle.COL_PINK, "刀群舞基本功课 (1 AP)", "💃 全团 Stage +5（特长 +7）· 疲劳 +10 · 进度 +50%（2次解锁新概念/曲风）"],
-			["charm", "魅力", "%d%%" % int(_state.course_progress.get("charm", 0)), Vector2(965, 345), KpopUiStyle.COL_GOLD, "魅力镜头课 (1 AP)", "✨ 全团 Charm +5（特长 +7）· 疲劳 +10 · 进度 +50%"],
-			["concept", "概念", "%d%%" % int(_state.course_progress.get("concept", 0)), Vector2(1130, 365), KpopUiStyle.COL_VIOLET, "概念美学课 (1 AP)", "🖤 全团 Charm +5（特长 +7）· 疲劳 +10 · 进度 +50%"]
-		]
-	for pd in pins:
-		room_stage.add_room_pin("station:" + str(pd[0]), str(pd[1]), str(pd[2]), pd[3], pd[4], str(pd[5]), str(pd[6]))
+		for pd in pins:
+			room_stage.add_room_pin("station:" + str(pd[0]), str(pd[1]), str(pd[2]), pd[3], pd[4], str(pd[5]), str(pd[6]))
 
 	var init_feet: Array[Vector2] = [
 		Vector2(455, 534), Vector2(590, 576), Vector2(725, 594),
@@ -232,8 +224,37 @@ func _setup_city_world() -> void:
 	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vb.offset_top = 48.0; vb.offset_bottom = -114.0
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 14)
+	vb.add_theme_constant_override("separation", 12)
 	_city_overlay.add_child(vb)
+
+	# 方案 2：空白期外部专业进修学院条（1 AP · 2次解锁新曲风/概念；扩建自家功能间后也可在家高效练）
+	if _state.is_offseason():
+		var ac_p := PanelContainer.new()
+		ac_p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ac_p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel(Color(0.09, 0.08, 0.19, 0.94), KpopUiStyle.COL_CYAN, 14, 10, 2))
+		vb.add_child(ac_p)
+		var ac_h := HBoxContainer.new()
+		ac_h.add_theme_constant_override("separation", 10)
+		ac_p.add_child(ac_h)
+		ac_h.add_child(KpopUiStyle.make_label("🎓 专业进修学院（空白期 1 AP · 2次毕业解锁新曲风/概念）：", 12, KpopUiStyle.COL_GOLD))
+		for cd in [
+			["vocal", "🎤 声乐学院", KpopUiStyle.COL_CYAN, "全团 Vocal +5（特长+7）· 进度 +50%（解锁抒情R&B）"],
+			["stage", "💃 舞蹈教室", KpopUiStyle.COL_PINK, "全团 Stage +5（特长+7）· 进度 +50%（解锁赛博/暗黑Trap）"],
+			["charm", "✨ 仪态魅力班", KpopUiStyle.COL_GOLD, "全团 Charm +5（特长+7）· 进度 +50%（解锁复古/Y2K）"],
+			["concept", "🎨 概念美学课", KpopUiStyle.COL_VIOLET, "全团 Charm +5（特长+7）· 进度 +50%（解锁暗黑童话/高奢）"]
+		]:
+			var ck: String = str(cd[0])
+			var cb_btn := Button.new()
+			cb_btn.text = "%s (%d%%)" % [str(cd[1]), int(_state.course_progress.get(ck, 0))]
+			cb_btn.custom_minimum_size = Vector2(150, 34)
+			cb_btn.disabled = (_state.ap < 1)
+			KpopUiStyle.style_button(cb_btn, cd[2], true, 10)
+			_tooltip.bind_control(cb_btn, str(cd[1]) + " (1 AP)", str(cd[3]), "外出进修自动触发 P5 通勤过场（保姆车可车内补觉）", cd[2])
+			cb_btn.pressed.connect(func() -> void:
+				_tooltip.hide_hint()
+				_emit_action(KpopPrepRules.do_course(_db, _state, ck))
+			)
+			ac_h.add_child(cb_btn)
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

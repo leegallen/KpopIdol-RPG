@@ -238,7 +238,7 @@ static func _do_song_production(state: KpopRunState, station_key: String) -> Dic
 			sp["stage"] = int(sp.get("stage", 0)) + each_p
 			sp["promo"] = int(sp.get("promo", 0)) + each_p
 			for m in state.members: m["charm"] = mini(100, int(m.get("charm", 45)) + 2)
-			title_s = "全案视觉打磨"; sub_s = "围绕概念统一音舞视听细节，三项全线提升！"; emoji_s = "★"
+			title_s = "办公室 · 全案视觉企划打磨"; sub_s = "围着企划板统一音舞视听细节，三项全线提升！"; emoji_s = "★"
 			floats = ["新歌 三项各 +%d" % each_p, "全员疲劳 +10"]
 			if crit: unlock_b = "★ 概念神来之笔暴击！三项各额外 +40 分！"
 
@@ -246,7 +246,7 @@ static func _do_song_production(state: KpopRunState, station_key: String) -> Dic
 	add_all_fatigue(state, 10)
 	return {
 		"ok": true, "scene_kind": "course_" + station_key,
-		"bg_key": "practice", "use_commute": false,
+		"bg_key": "office" if station_key == "concept" else "practice", "use_commute": false,
 		"title": title_s, "subtitle": sub_s, "emoji": emoji_s,
 		"member_indices": [0, 1, 2, 3], "floats": floats, "unlock_banner": unlock_b
 	}
@@ -358,15 +358,16 @@ static func do_course(db: KpopDataLoader, state: KpopRunState, course_key: Strin
 	state.course_progress[course_key] = new_prog
 
 	var titles: Dictionary = {
-		"vocal": ["声乐基本功课", "麦架与电子琴旁打磨气息与高音…", "♪"],
-		"stage": ["刀群舞基本功课", "踩着节拍强化齐舞与体能…", "✦"],
-		"charm": ["魅力镜头课", "环形补光灯下练习眼神与表情管理…", "✧"],
-		"concept": ["概念美学课", "灵感板前拓宽团队视觉风格…", "★"]
+		"vocal": ["首尔声乐学院进修", "专业声乐导师逐句纠正气息与共鸣…", "♪"],
+		"stage": ["弘大专业舞蹈教室", "跟随编舞大师强化爆发力与刀群舞精度…", "✦"],
+		"charm": ["江南仪态魅力班", "在镜头前打磨眼神管理与高奢表现力…", "✧"],
+		"concept": ["清潭概念美学沙龙", "研习前沿视觉企划，拓宽新专概念视野…", "★"]
 	}
-	var td: Array = titles.get(course_key, ["训练课", "正在认真练习…", "♪"])
+	var td: Array = titles.get(course_key, ["专业进修课", "正在认真进修…", "♪"])
+	var c_bg: String = "cheongdam_lounge" if (course_key == "charm" or course_key == "concept") else "hongdae_street"
 	return {
 		"ok": true, "scene_kind": "course_" + course_key,
-		"bg_key": "practice", "use_commute": false,
+		"bg_key": c_bg, "use_commute": true,
 		"title": str(td[0]), "subtitle": str(td[1]), "emoji": str(td[2]),
 		"member_indices": [0, 1, 2, 3],
 		"floats": ["全团 %s +%d" % [spec_attr.capitalize(), max_gain], "全员疲劳 +10"],
