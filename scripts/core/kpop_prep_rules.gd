@@ -7,12 +7,16 @@ static func start_new_run(db: KpopDataLoader, state: KpopRunState, group_name: S
 	state.load_meta()
 	state.group_name = group_name.strip_edges() if group_name.strip_edges() != "" else "NOVA-4"
 	state.ascension = clampi(ascension_lvl, 0, 10)
+	state.current_week = 1
 	state.season = 1
 	state.phase = "prep"
 	state.prep_stage = "offseason"
-	state.prep_days_left = 2
+	state.prep_days_left = 0
+	state.weeks_since_release = 0
 	state.songs_released = 0
-	state.funds = 15000
+	state.best_song_score = 0
+	state.best_rank = 99
+	state.funds = 25000
 	state.fans = 1000
 	state.controversy = 0
 	state.underdog = false
@@ -20,6 +24,7 @@ static func start_new_run(db: KpopDataLoader, state: KpopRunState, group_name: S
 	state.transport_tier = 0
 	state.expansions.clear()
 	state.expansions_built_this_season = 0
+	state.last_expansion_season = 0
 	state.course_progress = {"vocal": 0, "stage": 0, "charm": 0}
 	state.npc_ranks.clear()
 	state.hand.clear()
@@ -32,7 +37,7 @@ static func start_new_run(db: KpopDataLoader, state: KpopRunState, group_name: S
 	state.last_npc_bubble_id = ""
 	state.mina_anxiety = false
 	state.b_poach_active = false
-	state.recent_event_banner = "Q1 空白期开启（2 周）：先外训打底子、街头拍短视频涨粉，准备就绪随时立项出道曲！"
+	state.recent_event_banner = "第 1 / 52 周开启！自由安排特训、营业与扩建，准备好随时在办公室立项发歌，目标年末演艺大赏！"
 
 	state.members.clear()
 	for mb in db.members:
@@ -450,7 +455,7 @@ static func refresh_gig_offers(state: KpopRunState) -> void:
 	if state.fans < 2000 and ed_rk < 1:
 		return
 
-	var seed_v: int = state.season * 17 + state.prep_days_left * 7 + (1 if state.is_production() else 0)
+	var seed_v: int = state.current_week * 13 + state.season * 7 + (1 if state.is_production() else 0)
 	var style_bonus: int = 20000 if state.has_expansion("styling_room") else 0
 
 	var open_pool: Array = [
@@ -691,38 +696,48 @@ static func do_phone_bubble(db: KpopDataLoader, state: KpopRunState, bubble_idx:
 
 static func end_prep_turn(db: KpopDataLoader, state: KpopRunState) -> String:
 	if state.phase != "prep": return ""
-	var banner: String = ""
+	var notes: Array[String] = []
 	if state.has_solo_imbalance():
 		state.controversy = mini(100, state.controversy + 10)
 		for m in state.members:
 			if not bool(m.get("is_player", false)): add_member_trust(m, -5)
-		banner = "⚠ 毒唯互撕热帖：单人人气失衡，其他队友信任 -5、争议 +10！"
+		notes.append("⚠ 毒唯互撕热帖：单人人气失衡，队友信任下降")
 
 	var next_ap_pen: int = 0
 	for m in state.members:
 		if int(m.get("fatigue", 0)) >= 100:
 			m["fatigue"] = 70; next_ap_pen = 1
-			banner = "⚠ %s 过劳休息（疲劳回 70），下周行程受阻 (-1 AP)。" % str(m.get("name", ""))
+			notes.append("⚠ %s 过劳休息，下周行程受阻 (-1 AP)" % str(m.get("name", "")))
 		if not bool(m.get("is_player", false)) and int(m.get("trust", 65)) <= 30:
-			if str(m.get("id", "")) == "kpop_base:m2_dancer" and state.season >= 2:
+			if str(m.get("id", "")) == "kpop_base:m2_dancer" and state.current_week >= 10:
 				state.b_poach_active = true
-				banner = "⚠ 紧急危机：姜世莉进入动摇状态（信任 ≤30），B 社发来挖角意向！"
+				notes.append("⚠ 姜世莉状态动摇，B社星探频频接触")
 
 	if state.has_expansion("lounge_bar"): add_all_fatigue(state, -10)
 
-	state.prep_days_left -= 1
-	if state.prep_stage == "offseason":
-		if state.prep_days_left <= 0:
-			# 2 天空白期结束 -> 进入新专立项页！
-			state.phase = "project_setup"
-			state.recent_event_banner = "📀 空白期结束！请为本季回归确定主打曲风、视觉概念与 C 位！"
-		else:
-			state.ap = maxi(1, state.get_ap_max(db) - next_ap_pen)
-			state.ap_recovered_this_turn = 0; state.commute_nap_used_today = false
-			refresh_phone_bubbles(db, state)
-			refresh_gig_offers(state)
-			state.recent_event_banner = banner if banner != "" else ("空白期第 2 周：可随时在办公室提前立项新歌！")
-	else:
+	# 推进 1 周真实时间（全年 52 周）
+	state.current_week += 1
+	state.weeks_since_release += 1
+
+	# 每 4 周（每月）支付工作室房租
+	if (state.current_week - 1) > 0 and ((state.current_week - 1) % 4 == 0):
+		state.funds -= KpopRunState.RENT_PER_MONTH
+		notes.append("🏠 缴纳本月工作室房租 -₩%d" % KpopRunState.RENT_PER_MONTH)
+
+	# 空白期超过 6 周未发新歌，温和掉粉催回归（绝不强迫暴毙）
+	if state.prep_stage == "offseason" and state.weeks_since_release > 6 and state.fans > 800:
+		var decay: int = mini(300, state.fans - 800)
+		state.fans -= decay
+		notes.append("📉 许久未发新歌，粉丝开始催回归 (-%d 粉)" % decay)
+
+	# 换季自动切换当季流行风口与每季扩建额度
+	if state.sync_season_from_week():
+		roll_season_trends(db, state, state.season)
+		notes.append("🌸 季节更替至 Q%d！乐坛流行风口刷新" % state.season)
+
+	# 制作期倒计时：制作完 3 周即开启回归打歌周！
+	if state.prep_stage == "production":
+		state.prep_days_left -= 1
 		if state.prep_days_left <= 0:
 			state.phase = "ceremony"
 			var scfg: Dictionary = db.get_season_cfg(state.season)
@@ -738,11 +753,23 @@ static func end_prep_turn(db: KpopDataLoader, state: KpopRunState) -> String:
 				"combo": sp.get("combo", {}), "trend_hit": bool(sp.get("trend_hit", false)),
 				"fatigue_hit": bool(sp.get("fatigue_hit", false)), "cards_played": []
 			}
-			state.recent_event_banner = "★★★ 新专制作完成！进入 %s 回归打歌周！★★★" % str(scfg.get("code", "Q1"))
-		else:
-			state.ap = maxi(1, state.get_ap_max(db) - next_ap_pen)
-			state.ap_recovered_this_turn = 0; state.commute_nap_used_today = false
-			refresh_phone_bubbles(db, state)
-			refresh_gig_offers(state)
-			state.recent_event_banner = banner if banner != "" else ("新专制作冲刺（距回归 %d 周）：去练习室/弘大给新歌继续打磨！" % state.prep_days_left)
+			state.recent_event_banner = "★★★ 新专制作完成！进入第 %d 周回归打歌期！★★★" % mini(state.current_week, KpopRunState.MAX_WEEKS)
+			return state.recent_event_banner
+
+	# 检查是否到达唯一硬节点：第 52 周末 -> 年末演艺大赏结算！
+	if state.current_week > KpopRunState.MAX_WEEKS:
+		state.current_week = KpopRunState.MAX_WEEKS
+		KpopComebackRules.trigger_year_end_daesang(state)
+		return state.recent_event_banner
+
+	state.ap = maxi(1, state.get_ap_max(db) - next_ap_pen)
+	state.ap_recovered_this_turn = 0; state.commute_nap_used_today = false
+	refresh_phone_bubbles(db, state)
+	refresh_gig_offers(state)
+	if not notes.is_empty():
+		state.recent_event_banner = "  |  ".join(notes)
+	elif state.prep_stage == "production":
+		state.recent_event_banner = "第 %d / 52 周 · 新专制作余 %d 周：去练习室/弘大继续打磨！" % [state.current_week, state.prep_days_left]
+	else:
+		state.recent_event_banner = "第 %d / 52 周 · 空白自由期（距年末大赏余 %d 周）：随时可在办公室立项发歌！" % [state.current_week, state.get_weeks_to_daesang()]
 	return state.recent_event_banner

@@ -81,12 +81,19 @@ func _run() -> void:
 	KpopPrepRules.refresh_gig_offers(st)
 	if st.gig_offers.size() != 2:
 		fails.append("At fans=6500 (>=6000), expected 2 gig offers (open + named), got %d" % st.gig_offers.size())
-	var m0_fat_before: int = int(st.members[0].get("fatigue", 0))
-	var m3_fat_before: int = int(st.members[3].get("fatigue", 0))
-	var gig_res: Dictionary = KpopPrepRules.accept_gig_offer(st, 0, 3)
-	if not bool(gig_res.get("ok", false)) or st.gig_offers.size() != 1 or int(st.members[0].get("fatigue", 0)) != m0_fat_before or int(st.members[3].get("fatigue", 0)) != m3_fat_before + 20:
+	var req_a: String = str(st.gig_offers[0].get("req_attr", "charm"))
+	var req_v: int = int(st.gig_offers[0].get("req_val", 50))
+	var eligible_idx: int = 1
+	for mi in range(st.members.size()):
+		if int(st.members[mi].get(req_a, 0)) >= req_v:
+			eligible_idx = mi; break
+	var other_idx: int = 0 if eligible_idx != 0 else 1
+	var other_fat_before: int = int(st.members[other_idx].get("fatigue", 0))
+	var elig_fat_before: int = int(st.members[eligible_idx].get("fatigue", 0))
+	var gig_res: Dictionary = KpopPrepRules.accept_gig_offer(st, 0, eligible_idx)
+	if not bool(gig_res.get("ok", false)) or st.gig_offers.size() != 1 or int(st.members[other_idx].get("fatigue", 0)) != other_fat_before or int(st.members[eligible_idx].get("fatigue", 0)) != elig_fat_before + 20:
 		fails.append("Accepting brand gig offer failed or violated single-member fatigue/offer-consumption! res=%s" % str(gig_res))
-	KpopPrepRules.add_member_fatigue(st, st.members[3], 50)
+	KpopPrepRules.add_member_fatigue(st, st.members[3], 65)
 	if not st.mina_anxiety:
 		fails.append("Mina anxiety did not trigger when her personal fatigue >= 70!")
 	st.fans = 1000
@@ -127,9 +134,18 @@ func _run() -> void:
 	if st.ap_recovered_this_turn != 1:
 		fails.append("BBQ +1 AP/turn hard cap violated")
 
-	# 5. 完整 Q1 -> Q4 闭环（2天空白期 -> 立项页 -> 3天开罗式灌分制作期 -> D-DAY仪式 -> 后台 -> 安可 -> 下季空白期）
-	for s_idx in range(4):
-		# A. 2周空白期养人（验证声乐私教带通勤 + 弘大短视频推进魅力灵感）
+	# 5. 全年 52 周自由模拟经营闭环（空白期自由不强制立项 + 月租 + 自选立项 3 周制作 + 3 周打歌 TOP 10 榜 + 第 52 周末大赏结局）
+	# A. 验证空白期自由推进 5 周不会强行跳立项，且第 4 周末会扣除房租
+	var funds_before_rent: int = st.funds
+	for _w in range(4):
+		KpopPrepRules.end_prep_turn(db, st)
+	if st.phase != "prep" or st.prep_stage != "offseason" or st.current_week != 5:
+		fails.append("Offseason should remain free after 4 weeks! phase=%s stage=%s week=%d" % [st.phase, st.prep_stage, st.current_week])
+	if st.funds != funds_before_rent - KpopRunState.RENT_PER_MONTH:
+		fails.append("Monthly rent was not deducted after week 4! before=%d after=%d" % [funds_before_rent, st.funds])
+
+	# B. 验证外训、短视频、自由立项发 3 首主打歌 + 跨季扩建换车 + 推进至第 52 周年末大赏！
+	for s_idx in range(3):
 		if s_idx == 0:
 			var crs_res: Dictionary = KpopPrepRules.do_course(db, st, "vocal")
 			if not bool(crs_res.get("ok", false)) or not bool(crs_res.get("use_commute", false)):
@@ -137,31 +153,23 @@ func _run() -> void:
 			var sv_res: Dictionary = KpopPrepRules.do_short_video(db, st)
 			if not bool(sv_res.get("ok", false)) or int(st.course_progress.get("charm", 0)) < 50:
 				fails.append("Off-season short video should advance charm inspiration progress!")
-		while st.phase == "prep" and st.prep_stage == "offseason":
-			if st.ap >= 1 and not st.phone_bubbles.is_empty():
-				KpopPrepRules.do_phone_bubble(db, st, 0)
-			KpopPrepRules.end_prep_turn(db, st)
+		# 玩家自主点办公室立项 -> project_setup -> start_song_project
+		st.phase = "project_setup"
 		main._render_phase()
-		if st.phase != "project_setup":
-			fails.append("Q%d offseason failed to enter project_setup!" % (s_idx + 1))
-			break
-		# B. 立项并进入 3 天开罗式制作期，验证往新歌存钱罐灌分
 		KpopPrepRules.start_song_project(db, st, st.unlocked_genres[0], st.unlocked_concepts[0], 0)
 		main._render_phase()
 		var before_m: int = int(st.song_project.get("music", 0))
 		var prod_res: Dictionary = KpopPrepRules.do_practice_station(db, st, "vocal")
 		if not bool(prod_res.get("ok", false)) or int(st.song_project.get("music", 0)) <= before_m:
-			fails.append("Q%d production vocal session did not pour music points into song_project!" % (s_idx + 1))
+			fails.append("Song %d production vocal session did not pour music points!" % (s_idx + 1))
 		while st.phase == "prep" and st.prep_stage == "production":
 			KpopPrepRules.end_prep_turn(db, st)
 		main._render_phase()
 		if st.phase != "ceremony" or not (main._active_screen is KpopCeremonyOverlay):
-			fails.append("Q%d failed to enter D-DAY ceremony phase!" % (s_idx + 1))
+			fails.append("Song %d failed to enter ceremony phase!" % (s_idx + 1))
 			break
 		st.phase = "act1"
 		main._render_phase()
-		if s_idx == 2 and int(st.comeback.get("slots_left", 0)) != 3:
-			fails.append("Q3 did not auto-upgrade card slots to 3")
 		var live_cut: Dictionary = KpopComebackRules.launch_act1_stage(db, st)
 		if not bool(live_cut.get("ok", false)):
 			fails.append("Act 1 launch cutscene invalid")
@@ -171,7 +179,7 @@ func _run() -> void:
 			if ch_i >= 0:
 				var before_sl: int = int(st.comeback.get("slots_left", 0))
 				if KpopComebackRules.play_strategy_card(db, st, ch_i) != "" or int(st.comeback.get("slots_left", 0)) != before_sl + 1:
-					fails.append("Act 1 charge card failed net +1 slot")
+					fails.append("Week 1 charge card failed net +1 slot")
 		KpopComebackRules.advance_comeback_act(st)
 		main._render_phase()
 		KpopComebackRules.choose_act2_boost(st, "fansign")
@@ -180,7 +188,7 @@ func _run() -> void:
 		if s_idx == 0:
 			st.hand.append("kpop_base:card_tease_charge")
 			if KpopComebackRules.play_strategy_card(db, st, st.hand.size() - 1) == "":
-				fails.append("Act 3 should forbid charge card!")
+				fails.append("Week 3 should forbid charge card!")
 			st.hand.pop_back()
 			var m1_trust_before: int = int(st.get_member_by_id("kpop_base:m1_vocal").get("trust", 65))
 			st.hand.append("kpop_base:card_backing_track")
@@ -193,34 +201,36 @@ func _run() -> void:
 		var crk: Array = res_rec.get("chart_ranking", [])
 		var p_rk: int = int(res_rec.get("rank", 0))
 		if crk.size() != 15 or p_rk < 1 or p_rk > 15:
-			fails.append("Q%d chart_ranking expected 15 acts and valid rank 1..15, got size=%d rank=%d" % [s_idx + 1, crk.size(), p_rk])
+			fails.append("Song %d chart_ranking expected 15 acts and rank 1..15, got size=%d rank=%d" % [s_idx + 1, crk.size(), p_rk])
 		if s_idx == 0 and (st.songs_released != 1 or not st.unlocked_concepts.has("kpop_base:concept_dark_fairy")):
 			fails.append("Releasing 1st song should auto-unlock concept_dark_fairy!")
 		main._render_phase()
+		KpopComebackRules.advance_to_next_season(db, st)
+		main._render_phase()
 
-		if s_idx == 0 and st.phase == "season_end":
-			# 验证进入 Q2 空白期后找朴大叔换车 & 扩建的锁档机制
-			KpopComebackRules.advance_to_next_season(db, st)
-			main._render_phase()
+		if s_idx == 0 and st.phase == "prep":
 			st.funds = 500000
 			if KpopComebackRules.buy_transport_upgrade(db, st) != "" or st.transport_tier != 1:
-				fails.append("Q2 offseason failed to buy used_van at Uncle Park")
+				fails.append("After 1st song failed to buy used_van at Uncle Park")
 			if KpopComebackRules.buy_transport_upgrade(db, st) == "" or st.transport_tier != 1:
-				fails.append("Q2 offseason illegally allowed jumping straight to luxury_van!")
+				fails.append("Illegally allowed jumping straight to luxury_van after 1st song!")
 			if KpopComebackRules.buy_expansion(db, st, "recording_booth") != "":
-				fails.append("Q2 offseason failed to build 1st expansion")
+				fails.append("Offseason failed to build 1st expansion")
 			if KpopComebackRules.buy_expansion(db, st, "dance_studio") == "" or st.expansions.size() != 1:
-				fails.append("Q2 offseason illegally allowed building 2 expansions in one season!")
+				fails.append("Illegally allowed building 2 expansions in one season!")
 			var exp_res: Dictionary = KpopPrepRules.do_expansion_room_action(st, "recording_booth")
 			if not bool(exp_res.get("ok", false)):
 				fails.append("Expansion room action failed for recording_booth")
-		elif st.phase == "season_end":
-			KpopComebackRules.advance_to_next_season(db, st)
-			main._render_phase()
 
-	if st.phase != "ending" or str(st.final_ending.get("title", "")) == "":
-		fails.append("Q4 ending evaluation failed")
-	print("[2] Full v0.5 Off-Season + Kairosoft Production + Office Workbench Q1-Q4 loop verified: %s" % str(st.final_ending.get("title", "")))
+	# C. 自由跳过剩余空白周直至第 52 周末触发年末演艺大赏结局！
+	var guard: int = 0
+	while st.phase == "prep" and guard < 60:
+		KpopPrepRules.end_prep_turn(db, st)
+		guard += 1
+	main._render_phase()
+	if st.phase != "ending" or str(st.final_ending.get("title", "")) == "" or st.songs_released != 3:
+		fails.append("52-week Year-End Daesang evaluation failed! phase=%s week=%d songs=%d" % [st.phase, st.current_week, st.songs_released])
+	print("[2] Full 52-week free-form simulation (3 songs, TOP 10 chart, monthly rent, Year-End Daesang) verified: %s" % str(st.final_ending.get("title", "")))
 
 	if had_meta:
 		var mf: FileAccess = FileAccess.open(KpopRunState.META_PATH, FileAccess.WRITE)

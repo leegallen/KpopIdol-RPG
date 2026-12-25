@@ -288,6 +288,9 @@ static func resolve_act3_and_encore(db: KpopDataLoader, state: KpopRunState) -> 
 	state.last_concept_id = str(cb.get("concept_id", ""))
 	# 随发歌数量自然解锁剩余概念与高阶曲风（彻底取消硬凑的“概念课/采风”按钮）
 	state.songs_released += 1
+	state.weeks_since_release = 0
+	state.best_song_score = maxi(state.best_song_score, player_total)
+	state.best_rank = mini(state.best_rank, player_rank)
 	var song_unlock_note: String = ""
 	if state.songs_released >= 1 and not state.unlocked_concepts.has("kpop_base:concept_dark_fairy"):
 		state.unlocked_concepts.append("kpop_base:concept_dark_fairy")
@@ -302,7 +305,7 @@ static func resolve_act3_and_encore(db: KpopDataLoader, state: KpopRunState) -> 
 		encore_note += "\n" + song_unlock_note
 
 	var rec: Dictionary = {
-		"season": state.season, "code": str(scfg.get("code", "")), "won": won,
+		"week": state.current_week, "season": state.season, "code": str(scfg.get("code", "")), "won": won,
 		"rank": player_rank, "chart_ranking": entries, "prize_paid": prize_paid, "fans_gained": fans_gained,
 		"total": player_total, "rival_total": headliner_score,
 		"bars": res["bars"], "rival_bars": res["rival_bars"],
@@ -310,25 +313,21 @@ static func resolve_act3_and_encore(db: KpopDataLoader, state: KpopRunState) -> 
 	}
 	state.season_history.append(rec)
 	cb["result"] = rec
-	state.expansions_built_this_season = 0
-	if state.season >= 4:
-		state.final_ending = evaluate_q4_ending(state, rec)
-		state.phase = "ending"
-	else:
-		state.phase = "season_end"
+	# 始终先展示本期打歌 TOP 10 榜单结算页；点击继续后才推进 3 周打歌时间并判定是否到达年末大赏！
+	state.phase = "season_end"
 	return rec
 
 
 static func get_next_transport_status(db: KpopDataLoader, state: KpopRunState) -> Dictionary:
 	var next_tier: int = state.transport_tier + 1
-	if next_tier > 2: return {"can_buy": false, "maxed": true, "reason": "已达顶配保姆车（6 AP）"}
+	if next_tier > 2: return {"can_buy": false, "maxed": true, "reason": "已达顶配保姆车（6 AP/周）"}
 	var cfg: Dictionary = db.get_transport_cfg(next_tier)
 	var min_s: int = int(cfg.get("min_season_end", 1))
 	var cost: int = int(cfg.get("cost", 75000))
 	if int(state.meta_profile.get("runs_completed", 0)) > 0 and next_tier == 1: cost = int(cost / 2)
-	var unlocked_by_season: bool = (state.season > min_s) or (state.season == min_s and state.phase == "season_end")
-	if not unlocked_by_season:
-		return {"can_buy": false, "maxed": false, "cfg": cfg, "cost": cost, "reason": "需完成 Q%d 回归后开放" % min_s}
+	var unlocked: bool = (state.songs_released >= min_s) or (state.season > min_s)
+	if not unlocked:
+		return {"can_buy": false, "maxed": false, "cfg": cfg, "cost": cost, "reason": "需发行 %d 首主打歌或进入第 %d 季后开放" % [min_s, min_s + 1]}
 	if state.funds < cost:
 		return {"can_buy": false, "maxed": false, "cfg": cfg, "cost": cost, "reason": "资金不足 ₩%d" % cost}
 	return {"can_buy": true, "maxed": false, "cfg": cfg, "cost": cost, "reason": ""}
@@ -355,50 +354,65 @@ static func buy_expansion(db: KpopDataLoader, state: KpopRunState, exp_id: Strin
 
 
 static func advance_to_next_season(db: KpopDataLoader, state: KpopRunState) -> void:
-	state.season += 1
+	# 结束 3 周打歌活动：推进 3 周真实时间，若跨越第 52 周直接进入年末演艺大赏结算，否则回到自由空白期！
+	state.current_week += 3
+	if state.current_week > KpopRunState.MAX_WEEKS:
+		state.current_week = KpopRunState.MAX_WEEKS
+		trigger_year_end_daesang(state)
+		return
+	var season_changed: bool = state.sync_season_from_week()
 	state.phase = "prep"
 	state.prep_stage = "offseason"
-	state.prep_days_left = 2
+	state.prep_days_left = 0
 	state.song_project.clear()
 	state.ap = state.get_ap_max(db)
 	state.ap_recovered_this_turn = 0
 	state.commute_nap_used_today = false
 	KpopPrepRules.add_all_fatigue(state, -30)
-	KpopPrepRules.roll_season_trends(db, state, state.season)
+	if season_changed:
+		KpopPrepRules.roll_season_trends(db, state, state.season)
 	KpopPrepRules.refresh_phone_bubbles(db, state)
 	KpopPrepRules.refresh_gig_offers(state)
-	var scfg: Dictionary = db.get_season_cfg(state.season)
-	state.recent_event_banner = "进入 %s 空白期（2 周）：找老师特训、拍短视频或找朴大叔扩建换车，准备好了就立项新歌！" % str(scfg.get("code", ""))
+	state.recent_event_banner = "第 %d / 52 周 · 回归圆满收官！回到自由空白期，距年末大赏还剩 %d 周。" % [state.current_week, state.get_weeks_to_daesang()]
 
 
-static func evaluate_q4_ending(state: KpopRunState, q4_rec: Dictionary) -> Dictionary:
+static func trigger_year_end_daesang(state: KpopRunState) -> void:
+	var last_rec: Dictionary = state.season_history[state.season_history.size() - 1] if not state.season_history.is_empty() else {"won": false, "total": 0, "bars": {}, "encore_status": "skipped"}
+	state.final_ending = evaluate_q4_ending(state, last_rec)
+	state.phase = "ending"
+	state.recent_event_banner = "👑 第 52 周 · 年末演艺大赏颁奖典礼正式揭晓！"
+
+
+static func evaluate_q4_ending(state: KpopRunState, last_rec: Dictionary) -> Dictionary:
 	var ts: Dictionary = state.get_team_stats(0)
-	var bars: Dictionary = q4_rec.get("bars", {})
-	var won_q4: bool = bool(q4_rec.get("won", false))
-	var encore_crash: bool = str(q4_rec.get("encore_status", "")) == "crash"
+	var bars: Dictionary = last_rec.get("bars", {})
+	var best_sc: int = maxi(state.best_song_score, int(last_rec.get("total", 0)))
+	var encore_crash: bool = str(last_rec.get("encore_status", "")) == "crash"
 	var any_collapsed: bool = false
 	for m in state.members:
 		if not bool(m.get("is_player", false)) and int(m.get("trust", 65)) <= 15: any_collapsed = true
 
 	var eid: String = "steady_evergreen"; var tier: String = "P2 · 温情常规结局"; var title: String = "实力派常青女团"
-	var summary: String = "虽未在年末大赏压倒三大社巨头，但四名成员携手续约，在粉丝陪伴下继续发光。"
-	if state.funds < -30000 and not won_q4:
+	var summary: String = "全年发行 %d 首主打歌、拿下 %d 次打歌一位（历史最高第 %s 名），四名成员携手续约，在粉丝陪伴下继续发光。" % [
+		state.songs_released, state.wins_count, str(state.best_rank) if state.best_rank < 99 else "—"
+	]
+	if state.funds < -30000 and state.wins_count == 0:
 		eid = "bad_bankrupt"; tier = "P0 · 崩盘坏结局"; title = "工作室破产解散"; summary = "连年高负债压垮了小工作室，四位女孩在告别舞台后各奔东西。"
 	elif state.get_avg_trust() < 30.0 or any_collapsed:
 		eid = "bad_disband"; tier = "P0 · 崩盘坏结局"; title = "人心涣散 · 退团解约"; summary = "信任崩塌与挖角风暴撕裂了团队，女团在舆论漩涡中遗憾解约。"
 	elif state.controversy >= 80 and encore_crash:
-		eid = "bad_cancelled"; tier = "P0 · 崩盘坏结局"; title = "全网封杀 · 塌房退圈"; summary = "极高争议叠加年末安可破音车祸引发全网抵制，演艺生涯被迫按下暂停键。"
-	elif won_q4 and state.get_avg_trust() >= 70.0:
-		eid = "t0_daesang_empress"; tier = "P1 · T0 殿堂真结局"; title = "年度总大赏 · 时代女帝"; summary = "草根小团从地下室一路杀穿三大传统巨头，四人在年末颁奖礼相拥捧起年度大赏！"
+		eid = "bad_cancelled"; tier = "P0 · 崩盘坏结局"; title = "全网封杀 · 塌房退圈"; summary = "极高争议叠加安可破音引发舆论风波，演艺生涯被迫按下暂停键。"
+	elif (state.wins_count >= 2 or best_sc >= 8200) and state.get_avg_trust() >= 70.0:
+		eid = "t0_daesang_empress"; tier = "P1 · T0 殿堂真结局"; title = "年度总大赏 · 时代女帝"; summary = "从地下室一路逆袭登顶，全年豪取 %d 次一位、最高单曲 %d 分，四人在年末大赏相拥捧起年度大赏！" % [state.wins_count, best_sc]
 	elif int(bars.get("music", 0)) >= 2400 and float(ts["team_vocal"]) >= 75.0:
 		eid = "t0_vocal_legend"; tier = "P1 · T0 殿堂真结局"; title = "音源传奇 · 艺术家女团"; summary = "凭借教科书级全开麦唱功与屠榜金曲，成为全年龄段传唱的音源神话！"
 	elif int(bars.get("stage", 0)) >= 2400 and float(ts["team_stage"]) >= 75.0:
 		eid = "t0_coachella_world"; tier = "P1 · T0 殿堂真结局"; title = "科切拉封神 · 世界巡演霸主"; summary = "刀群舞直拍与海外舞台刷新历史，受邀压轴科切拉开启全球体育场巡演！"
-	elif int(bars.get("promo", 0)) >= 2600 and state.controversy >= 50:
+	elif state.fans >= 22000 and state.controversy >= 50:
 		eid = "t0_million_dark"; tier = "P1 · T0 殿堂真结局"; title = "百万初动 · 暗黑概念女帝"; summary = "在黑红风暴中铸就无可撼动的粉丝帝国，百万销量写进韩娱史册！"
-	elif int(bars.get("promo", 0)) >= 2600 and float(ts["team_charm"]) >= 75.0:
+	elif state.fans >= 22000 and float(ts["team_charm"]) >= 75.0:
 		eid = "t0_national_icon"; tier = "P1 · T0 殿堂真结局"; title = "全民顶流 · 时代 Icon"; summary = "从综艺名场面到高奢全球代言，成为当之无愧的时代第一女团！"
-	elif state.fans >= 18000:
+	elif state.fans >= 15000:
 		eid = "p2_cult_tour"; tier = "P2 · 温情常规结局"; title = "口碑神团 · 场场售罄巡演"; summary = "独特审美与庞大粉丝群支撑你们场场售罄，活成了最自由的女团。"
 	elif state.has_solo_imbalance():
 		eid = "p2_peaceful_solo"; tier = "P2 · 温情常规结局"; title = "各自璀璨 · 和平单飞转型"; summary = "成员间人气差距拉大后，你们选择在顶峰体面单飞不解散，各自绽放。"
@@ -411,7 +425,7 @@ static func evaluate_q4_ending(state: KpopRunState, q4_rec: Dictionary) -> Dicti
 		epilogues.append("• %s（信任 %d · %s）：%s" % [
 			str(m.get("name", "")), int(m.get("trust", 65)),
 			"★ 金羁绊觉醒「%s」" % str(m.get("awakened_name", "")) if aw else "携手同行",
-			"在队长陪伴下跨越心魔，成为彼此最可靠的舞台后背。" if aw else "结束了这一年的磨砺，期待下一季继续并肩。"
+			"在队长陪伴下跨越心魔，成为彼此最可靠的舞台后背。" if aw else "结束了这一年的磨砺，期待下一年继续并肩。"
 		])
-	state.record_hall_of_fame(eid, title, int(q4_rec.get("total", 0)))
+	state.record_hall_of_fame(eid, title, best_sc)
 	return {"id": eid, "tier": tier, "title": title, "summary": summary, "epilogues": epilogues}

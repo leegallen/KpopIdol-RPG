@@ -59,18 +59,24 @@ func _build_project_card(db: KpopDataLoader, state: KpopRunState) -> PanelContai
 	var vb: VBoxContainer = pair[1] as VBoxContainer
 
 	if state.is_offseason():
-		vb.add_child(KpopUiStyle.make_label("📅 空白期休整与经营（余 %d 周）" % state.prep_days_left, 16, KpopUiStyle.COL_GOLD))
+		vb.add_child(KpopUiStyle.make_label("📅 自由空白期（第 %d / 52 周 · 距年末大赏余 %d 周）" % [state.current_week, state.get_weeks_to_daesang()], 15, KpopUiStyle.COL_GOLD))
+		var hi_note: String = ""
+		if state.weeks_since_release >= 5:
+			hi_note = "\n💬 已有 %d 周未发新歌，粉丝开始期待下一次回归了！" % state.weeks_since_release
 		vb.add_child(KpopUiStyle.make_label(
-			"空白期适合：去【首尔外出】找声乐老师、去舞蹈教室、弘大拍短视频或找朴大叔扩建换车，也可处理品牌邀约。已发行主打歌 %d 首（发歌越多，自然领悟越多风格概念）。" % state.songs_released,
-			12, KpopUiStyle.COL_TEXT, true
+			"自由安排外训、短视频、品牌邀约或扩建换车，随时自行决定发歌时机！\n本年已发行 %d 首主打歌 · 拿下 %d 次打歌一位（每 4 周缴纳房租 ₩15,000）。%s" % [
+				state.songs_released, state.wins_count, hi_note
+			], 12, KpopUiStyle.COL_TEXT, true
 		))
 		var sp := Control.new()
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vb.add_child(sp)
+		var can_start: bool = state.current_week <= KpopRunState.MAX_WEEKS - 3
 		var go := Button.new()
-		go.text = "🚀 立即立项 Q%d 本季新歌（开启 3 周制作冲刺）➔" % state.season
+		go.text = "🚀 立项制作第 %d 首主打歌（3 周制作 ➔ 3 周打歌）" % (state.songs_released + 1) if can_start else "⏳ 临近年末大赏（剩余不足 4 周，专注冲刺收尾）"
 		go.custom_minimum_size = Vector2(0, 44)
-		KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, true, 12)
+		go.disabled = not can_start
+		KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, can_start, 12)
 		go.pressed.connect(func() -> void: kickoff_requested.emit())
 		vb.add_child(go)
 	else:

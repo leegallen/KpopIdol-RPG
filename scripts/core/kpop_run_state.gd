@@ -1,41 +1,49 @@
 class_name KpopRunState
 extends RefCounted
 
-## KpopIdol-RPG 单局状态（2天空白期 + 立项 + 3天开罗式灌分制作期 + 纯加法计分）
+## KpopIdol-RPG 单局状态（全年 52 周自由模拟经营 · 只卡年末大赏节点 · 期间自由立项发歌）
 
 const META_PATH := "user://kpop_meta_profile.json"
 const HAND_LIMIT := 6
 const EXPANSION_SLOT_LIMIT := 2
+const MAX_WEEKS := 52
+const RENT_PER_MONTH := 15000
 
 var group_name: String = "NOVA-4"
 var ascension: int = 0
 
-var season: int = 1                # 1..4 (Q1春/Q2夏/Q3秋/Q4冬)
+var current_week: int = 1          # 1..52（全年 52 周；春 1~13 / 夏 14~26 / 秋 27~39 / 冬 40~52）
+var season: int = 1                # 1..4，随 current_week 自动推导
 # phase: title | prologue | prep | project_setup | ceremony | act1 | act2 | act3 | season_end | ending
 var phase: String = "title"
-# prep_stage: offseason (2周空白期养人/经营) | production (3周制作期给新歌灌分)
+# prep_stage: offseason (自由空白期，无强制发歌死线) | production (立项后 3 周制作冲刺)
 var prep_stage: String = "offseason"
-var prep_days_left: int = 2        # 按周计数：空白期 2->1周；制作期 3->1周
-var songs_released: int = 0        # 已发行主打歌首数（随发歌数量自动解锁新概念/高阶曲风）
+var prep_days_left: int = 0        # 制作期剩余周数 (3->1)；空白期为 0（不限周数）
+var weeks_since_release: int = 0   # 距上次发歌已过周数（超过 6 周开始温和掉粉催回归）
+var songs_released: int = 0        # 本年已发行主打歌首数（随发歌数自然领悟新概念/高阶曲风）
+var best_song_score: int = 0       # 本年最高单曲打歌总分（年末大赏结算参考）
+var best_rank: int = 99            # 本年历史最好榜单名次
+
 var ap: int = 4
 var ap_recovered_this_turn: int = 0
 var commute_nap_used_today: bool = false
 
-# 极简公司盘面：AP / 资金 / 粉丝（统一粉丝指标）+ 黑红争议开关
-var funds: int = 15000
+# 极简公司盘面：AP(每周刷新) / 资金 / 粉丝 + 争议开关
+var funds: int = 25000
 var fans: int = 1000
-var controversy: int = 0           # >=50 黑红状态：常规曲 -300 / 暗黑曲 +400
+var controversy: int = 0
 var underdog: bool = false
 var wins_count: int = 0
 
-var transport_tier: int = 0        # 0=地铁(4AP) | 1=二手保姆车(5AP) | 2=顶配保姆车(6AP)
+var transport_tier: int = 0        # 0=地铁(4AP/周) | 1=二手保姆车(5AP/周) | 2=顶配保姆车(6AP/周)
 var expansions: Array[String] = [] # 整局限 2 间，每季最多施工 1 间
 var expansions_built_this_season: int = 0
+var last_expansion_season: int = 0
 
-# 开罗式「本季新歌存钱罐」：立项后建立，制作期 3 天每次制作实时往里灌分
+# 开罗式「本季新歌存钱罐」
 var song_project: Dictionary = {}
 
-# 每位成员独立持有：vocal/stage/charm/solo_pop/fatigue(个人疲劳)/trust(个人信任)
+# 每位成员独立持有：vocal/stage/charm/solo_pop/fatigue/trust
 var members: Array[Dictionary] = []
 var npc_ranks: Dictionary = {}
 var course_progress: Dictionary = {"vocal": 0, "stage": 0, "charm": 0}
@@ -54,7 +62,7 @@ var b_poach_active: bool = false
 
 var phone_bubbles: Array[Dictionary] = []
 var phone_unread: int = 0
-var gig_offers: Array[Dictionary] = []  # 品牌主动上门邀约箱（需粉丝数/人脉达标才刷出，接完或婉拒即消）
+var gig_offers: Array[Dictionary] = []
 var recent_event_banner: String = ""
 var comeback: Dictionary = {}
 var season_history: Array[Dictionary] = []
@@ -93,18 +101,31 @@ func is_combo_discovered(combo_id: String) -> bool:
 	return arr.has(combo_id)
 
 
-func record_hall_of_fame(ending_id: String, ending_title: String, q4_score: int) -> void:
+func record_hall_of_fame(ending_id: String, ending_title: String, best_sc: int) -> void:
 	meta_profile["runs_completed"] = int(meta_profile.get("runs_completed", 0)) + 1
 	var ends: Array = meta_profile.get("unlocked_endings", [])
 	if not ends.has(ending_id):
 		ends.append(ending_id)
 		meta_profile["unlocked_endings"] = ends
 	var hof: Array = meta_profile.get("hall_of_fame", [])
-	hof.append({"group_name": group_name, "ending_id": ending_id, "ending_title": ending_title, "wins": wins_count, "q4_score": q4_score})
+	hof.append({"group_name": group_name, "ending_id": ending_id, "ending_title": ending_title, "wins": wins_count, "songs": songs_released, "q4_score": best_sc})
 	if hof.size() > 8:
 		hof = hof.slice(hof.size() - 8, hof.size())
 	meta_profile["hall_of_fame"] = hof
 	save_meta()
+
+
+func sync_season_from_week() -> bool:
+	var new_s: int = clampi(1 + int((maxi(1, current_week) - 1) / 13), 1, 4)
+	if new_s != season:
+		season = new_s
+		expansions_built_this_season = 0
+		return true
+	return false
+
+
+func get_weeks_to_daesang() -> int:
+	return maxi(0, MAX_WEEKS - current_week + 1)
 
 
 func is_offseason() -> bool:
@@ -180,49 +201,49 @@ func has_solo_imbalance() -> bool:
 
 
 func get_calendar_info() -> Dictionary:
-	# 按周推进的真实季度程表（每季 8 周：W1~W2 空白休整 -> W3~W5 新专制作 -> W6~W8 打歌 3 周）
+	# 真实 52 周历法：1 月 ~ 12 月，春(1~13) / 夏(14~26) / 秋(27~39) / 冬(40~52)，第 52 周末年末大赏！
 	var season_meta: Array = [
-		{"start_month": 3, "season_cn": "春", "weather": "晴"},
-		{"start_month": 6, "season_cn": "夏", "weather": "晴"},
-		{"start_month": 9, "season_cn": "秋", "weather": "微风"},
-		{"start_month": 11, "season_cn": "冬", "weather": "小雪"}
+		{"season_cn": "春", "weather": "晴"},
+		{"season_cn": "夏", "weather": "晴"},
+		{"season_cn": "秋", "weather": "微风"},
+		{"season_cn": "冬", "weather": "小雪"}
 	]
-	var sm: Dictionary = season_meta[clampi(season - 1, 0, 3)]
-	var week_idx: int = 0  # 0..7
+	var w_clamped: int = clampi(current_week, 1, MAX_WEEKS)
+	var s_idx: int = clampi(int((w_clamped - 1) / 13), 0, 3)
+	var sm: Dictionary = season_meta[s_idx]
+	var month_num: int = clampi(1 + int((w_clamped - 1) * 12 / MAX_WEEKS), 1, 12)
+	var week_in_m: int = ((w_clamped - 1) % 4) + 1
+	var rem_w: int = get_weeks_to_daesang()
+
 	var deadline_txt: String = ""
 	if phase == "prep" and prep_stage == "offseason":
-		week_idx = clampi(2 - prep_days_left, 0, 1)
-		deadline_txt = "空白期 · 余 %d 周" % prep_days_left
+		deadline_txt = "距大赏 %d 周" % rem_w
 	elif phase == "project_setup":
-		week_idx = 2
-		deadline_txt = "新专企划立项！"
+		deadline_txt = "新专企划立项"
 	elif phase == "prep" and prep_stage == "production":
-		week_idx = 2 + clampi(3 - prep_days_left, 0, 2)
-		deadline_txt = "制作冲刺 · 距回归 %d 周" % prep_days_left
+		deadline_txt = "制作余 %d 周 · 大赏 %d 周" % [prep_days_left, rem_w]
 	elif phase == "ceremony" or phase == "act1":
-		week_idx = 5
-		deadline_txt = "回归打歌 · 第 1 周"
+		deadline_txt = "打歌第 1 周"
 	elif phase == "act2":
-		week_idx = 6
-		deadline_txt = "回归打歌 · 第 2 周"
+		deadline_txt = "打歌第 2 周"
 	elif phase == "act3":
-		week_idx = 7
-		deadline_txt = "回归打歌 · 第 3 周（决选）"
+		deadline_txt = "打歌第 3 周（决选）"
+	elif phase == "season_end":
+		deadline_txt = "榜单结算"
 	else:
-		week_idx = 7
-		deadline_txt = "本季榜单结算"
-	var m_num: int = int(sm["start_month"]) + int(week_idx / 4)
-	var w_in_m: int = (week_idx % 4) + 1
+		deadline_txt = "年末演艺大赏"
+
 	return {
-		"season_code": "Q%d" % season,
+		"week": w_clamped,
+		"season_code": "Q%d" % (s_idx + 1),
 		"season_cn": str(sm["season_cn"]),
 		"weather": str(sm["weather"]),
-		"month": m_num,
-		"week_in_month": w_in_m,
-		"weekday": "第%d周" % w_in_m,
-		"date_short": "%d月 第%d周" % [m_num, w_in_m],
+		"month": month_num,
+		"week_in_month": week_in_m,
+		"weekday": "第%d周" % w_clamped,
+		"date_short": "第%d周 (%d月)" % [w_clamped, month_num],
 		"deadline_txt": deadline_txt,
-		"day_offset": week_idx
+		"weeks_to_daesang": rem_w
 	}
 
 

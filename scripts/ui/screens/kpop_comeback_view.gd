@@ -480,7 +480,8 @@ func _build_season_end() -> void:
 		erow.add_child(ebtn)
 
 	var next_s := Button.new()
-	next_s.text = "进入 Q%d 空白期休整（2 周 · 可找朴大叔扩建换车） ➔" % (_state.season + 1)
+	var to_daesang: bool = (_state.current_week + 3 > KpopRunState.MAX_WEEKS)
+	next_s.text = "👑 前往第 52 周 · 年末演艺大赏颁奖典礼！ ➔" if to_daesang else "打歌收官 · 回到自由空白期（进入第 %d / 52 周） ➔" % (_state.current_week + 3)
 	next_s.custom_minimum_size = Vector2(0, 48)
 	KpopUiStyle.style_button(next_s, KpopUiStyle.COL_GOLD, true, 12)
 	next_s.pressed.connect(func() -> void:

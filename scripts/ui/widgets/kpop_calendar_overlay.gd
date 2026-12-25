@@ -57,7 +57,7 @@ func open_calendar(db: KpopDataLoader, state: KpopRunState) -> void:
 
 	var hrow := HBoxContainer.new()
 	head.add_child(hrow)
-	var ttl := KpopUiStyle.make_label("%s %s · %s 季度周程表" % [str(cal["season_code"]), str(cal["season_cn"]), str(scfg.get("title", ""))], 18, Color(1, 0.98, 0.99))
+	var ttl := KpopUiStyle.make_label("全年 52 周演艺日程表  ·  当前 %s %s" % [str(cal["season_code"]), str(cal["date_short"])], 18, Color(1, 0.98, 0.99))
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hrow.add_child(ttl)
 	hrow.add_child(KpopUiStyle.make_label("本季风口：" + db.lookup_trend_name(state.current_trend_id) + "   ", 13, Color(1.0, 0.91, 0.65)))
@@ -80,33 +80,47 @@ func open_calendar(db: KpopDataLoader, state: KpopRunState) -> void:
 	pvb.add_theme_constant_override("separation", 10)
 	pad.add_child(pvb)
 
+	# 四季总览条（春 W1~13 / 夏 W14~26 / 秋 W27~39 / 冬 W40~52 年末大赏）
+	var s_bar := HBoxContainer.new()
+	s_bar.add_theme_constant_override("separation", 8)
+	pvb.add_child(s_bar)
+	for sd in [[1, "🌸 春季 W1~13"], [2, "☀ 夏季 W14~26"], [3, "🍁 秋季 W27~39"], [4, "❄ 冬季 W40~52 · 👑年末大赏"]]:
+		var cur_s: bool = (state.season == int(sd[0]))
+		var sp_p := PanelContainer.new()
+		sp_p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sp_p.add_theme_stylebox_override("panel", KpopUiStyle.make_pill(
+			Color(0.82, 0.15, 0.32) if cur_s else Color(0.88, 0.85, 0.80),
+			Color(0.82, 0.15, 0.32) if cur_s else Color(0.7, 0.66, 0.62), 10, 4
+		))
+		var sl := KpopUiStyle.make_label(str(sd[1]), 12, Color(1, 1, 1) if cur_s else Color(0.32, 0.28, 0.40))
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sp_p.add_child(sl)
+		s_bar.add_child(sp_p)
+
 	var grid := HBoxContainer.new()
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("separation", 8)
 	pvb.add_child(grid)
 
-	var start_m: int = [3, 6, 9, 11][clampi(state.season - 1, 0, 3)]
-	var today_idx: int = int(cal["day_offset"])  # 0..1=空白期(2周), 2..4=制作(3周), 5..7=打歌(3周)
-	var defs: Array = [
-		["%d月 W1" % start_m, "空白 W1", "空白休整周", "外训 · 找朴大叔扩建"],
-		["%d月 W2" % start_m, "空白 W2", "空白休整周", "短视频 · 可提前立项"],
-		["%d月 W3" % start_m, "制作 W-3", "新专立项周", "定曲风概念 · 录唱编舞"],
-		["%d月 W4" % start_m, "制作 W-2", "制作冲刺周", "新歌持续打磨 · 急邀"],
-		["%d月 W1" % (start_m + 1), "制作 W-1", "最终彩排周", "收尾准备登台打歌"],
-		["%d月 W2" % (start_m + 1), "打歌 W1", "回归首周!", "初舞台首秀直播"],
-		["%d月 W3" % (start_m + 1), "打歌 W2", "打歌第2周", "签售 / 综艺 / 营销"],
-		["%d月 W4" % (start_m + 1), "打歌 W3", "榜单决选!", "TOP 10 揭晓 & 安可"]
-	]
-	for i in range(defs.size()):
-		var d: Array = defs[i]
-		var is_past: bool = i < today_idx
-		var is_today: bool = i == today_idx
-		var is_show: bool = (i >= 5)
+	# 滚动展示当前前后共 7 周行程格子
+	var cur_w: int = clampi(state.current_week, 1, KpopRunState.MAX_WEEKS)
+	var start_w: int = clampi(cur_w - 1, 1, KpopRunState.MAX_WEEKS - 6)
+	for wi in range(start_w, start_w + 7):
+		var m_num: int = clampi(1 + int((wi - 1) * 12 / KpopRunState.MAX_WEEKS), 1, 12)
+		var is_past: bool = wi < cur_w
+		var is_today: bool = wi == cur_w
+		var is_daesang: bool = (wi == KpopRunState.MAX_WEEKS)
+		var is_rent: bool = (wi % 4 == 0)
+		var tag_s: String = "👑 大赏" if is_daesang else ("🏠 房租" if is_rent else "W%d" % wi)
+		var t1: String = "年末演艺大赏!" if is_daesang else ("新专制作中" if (is_today and state.is_production()) else ("回归打歌周!" if (is_today and state.phase != "prep") else "自由安排周"))
+		var t2: String = "年度总决选颁奖" if is_daesang else ("月底缴房租 ₩15k" if is_rent else "随时立项 / 外训营业")
 		var card := _CalendarDayCell.new()
-		card.setup_cell(str(d[0]), str(d[1]), str(d[2]), str(d[3]), is_past, is_today, is_show)
+		card.setup_cell("第%d周 · %d月" % [wi, m_num], tag_s, t1, t2, is_past, is_today, is_daesang)
 		grid.add_child(card)
 
-	var rival_note: String = str(scfg.get("news_headline", "本期 15 组艺人同场打歌！"))
+	var rival_note: String = "本年战绩：已发歌 %d 首 · 拿一位 %d 次 · 距年末演艺大赏余 %d 周  |  %s" % [
+		state.songs_released, state.wins_count, state.get_weeks_to_daesang(), str(scfg.get("news_headline", ""))
+	]
 	if state.next_trend_id != "":
 		rival_note += "  ·  下季风口预告：【%s】" % db.lookup_trend_name(state.next_trend_id)
 	pvb.add_child(KpopUiStyle.make_label(rival_note, 13, Color(0.32, 0.28, 0.42)))

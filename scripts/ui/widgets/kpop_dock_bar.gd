@@ -64,8 +64,9 @@ func refresh(db: KpopDataLoader, state: KpopRunState, active_room: String) -> vo
 		_add_icon("exp_" + exp_id, short_nm, false, 0, 0, str(ecfg.get("name", short_nm)) + " (1 AP)", str(ecfg.get("desc", "")) + " · 点击立刻使用该扩建功能间！", func() -> void:
 			expansion_clicked.emit(eid_c)
 		)
-	# 5. 下一周（红顶铁环撕页周历）
-	_add_icon("calendar", "下一周", false, state.prep_days_left, 0, "翻页进入下一周", "推进一周日程并刷新 AP 与邀约（制作期结束即开启回归打歌周！）", func() -> void:
+	# 5. 下一周（红顶铁环撕页周历：空白期显示当前周 W1..W52，制作期显示倒计时 W-3..W-1）
+	var cal_arg: int = -state.prep_days_left if state.is_production() else state.current_week
+	_add_icon("calendar", "下一周", false, cal_arg, 0, "翻页进入下一周", "推进一周日程（当前第 %d / 52 周，距年末大赏余 %d 周）" % [state.current_week, state.get_weeks_to_daesang()], func() -> void:
 		next_day_clicked.emit()
 	)
 
@@ -192,7 +193,8 @@ class _DiegeticIcon extends Control:
 			for rx in [-15.0, 0.0, 15.0]:
 				draw_rect(Rect2(cx + rx - 3, cy - 29, 6, 12), Color(0.86, 0.88, 0.94), true)
 				draw_rect(Rect2(cx + rx - 3, cy - 29, 6, 12), ink, false, 1.5)
-			draw_string(ThemeDB.fallback_font, Vector2(cx - 17, cy + 16), "W-%d" % _arg1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.84, 0.16, 0.34))
+			var cal_txt: String = "W-%d" % (-_arg1) if _arg1 < 0 else "W%d" % _arg1
+			draw_string(ThemeDB.fallback_font, Vector2(cx - 17, cy + 16), cal_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.84, 0.16, 0.34))
 		elif _kind == "phone":
 			var pcx: float = size.x * 0.5
 			var pcy: float = 40.0 + _lift_y
