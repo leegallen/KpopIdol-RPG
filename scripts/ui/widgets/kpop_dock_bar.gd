@@ -44,16 +44,16 @@ func refresh(db: KpopDataLoader, state: KpopRunState, active_room: String) -> vo
 		ch.queue_free()
 
 	# 1. 办公室（企划板自由剪影）
-	_add_icon("office", "办公室", active_room == "office", 0, 0, "队长办公室", "处理商业通告、宿敌情报、实体卡册与施工蓝图", func() -> void:
+	_add_icon("office", "办公室", active_room == "office", 0, 0, "队长办公室", "查看乐坛风向、立项新歌、处理品牌邀约与实体卡册", func() -> void:
 		room_selected.emit("office")
 	)
 	# 2. 练习室（圆环唱片钥匙牌）
-	_add_icon("practice", "练习室", active_room == "practice", 0, 0, "成员练习室", "看 4 位 Q 版成员互动排练，点击设施直接上四大流派课", func() -> void:
+	_add_icon("practice", "练习室", active_room == "practice", 0, 0, "成员练习室", "看 4 位 Q 版成员自由互动，制作期进行录唱与编舞合练", func() -> void:
 		room_selected.emit("practice")
 	)
 	# 3. 外出（直接画当前交通工具：地铁 -> 二手保姆车 -> 顶配黑金保姆车！）
 	var tcfg: Dictionary = db.get_transport_cfg(state.transport_tier)
-	_add_icon("vehicle", "外出", active_room == "city", state.transport_tier, 0, "首尔外出 · %s" % str(tcfg.get("name", "")), "前往弘大街头拍短视频、深夜烤肉团建与外勤地图", func() -> void:
+	_add_icon("vehicle", "外出", active_room == "city", state.transport_tier, 0, "首尔外出 · %s" % str(tcfg.get("name", "")), "声乐/舞蹈特训、弘大短视频、烤肉咖啡与房东物业车行", func() -> void:
 		room_selected.emit("city")
 	)
 	# 4. 工作室已扩建房间（动态长出的自由剪影物件，最多 +2 件！）
@@ -64,8 +64,8 @@ func refresh(db: KpopDataLoader, state: KpopRunState, active_room: String) -> vo
 		_add_icon("exp_" + exp_id, short_nm, false, 0, 0, str(ecfg.get("name", short_nm)) + " (1 AP)", str(ecfg.get("desc", "")) + " · 点击立刻使用该扩建功能间！", func() -> void:
 			expansion_clicked.emit(eid_c)
 		)
-	# 5. 下一天（红顶铁环撕页台历）
-	_add_icon("calendar", "下一天", false, state.prep_days_left, 0, "翻页进入下一天", "推进倒计时（D-2 翻完即签发 D-DAY 通行证登台打歌！）", func() -> void:
+	# 5. 下一周（红顶铁环撕页周历）
+	_add_icon("calendar", "下一周", false, state.prep_days_left, 0, "翻页进入下一周", "推进一周日程并刷新 AP 与邀约（制作期结束即开启回归打歌周！）", func() -> void:
 		next_day_clicked.emit()
 	)
 
@@ -192,7 +192,7 @@ class _DiegeticIcon extends Control:
 			for rx in [-15.0, 0.0, 15.0]:
 				draw_rect(Rect2(cx + rx - 3, cy - 29, 6, 12), Color(0.86, 0.88, 0.94), true)
 				draw_rect(Rect2(cx + rx - 3, cy - 29, 6, 12), ink, false, 1.5)
-			draw_string(ThemeDB.fallback_font, Vector2(cx - 16, cy + 16), "D-%d" % _arg1, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.84, 0.16, 0.34))
+			draw_string(ThemeDB.fallback_font, Vector2(cx - 17, cy + 16), "W-%d" % _arg1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.84, 0.16, 0.34))
 		elif _kind == "phone":
 			var pcx: float = size.x * 0.5
 			var pcy: float = 40.0 + _lift_y

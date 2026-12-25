@@ -57,7 +57,7 @@ func open_calendar(db: KpopDataLoader, state: KpopRunState) -> void:
 
 	var hrow := HBoxContainer.new()
 	head.add_child(hrow)
-	var ttl := KpopUiStyle.make_label("%s %s · %s 回归倒计时周历" % [str(cal["season_code"]), str(cal["season_cn"]), str(scfg.get("title", ""))], 18, Color(1, 0.98, 0.99))
+	var ttl := KpopUiStyle.make_label("%s %s · %s 季度周程表" % [str(cal["season_code"]), str(cal["season_cn"]), str(scfg.get("title", ""))], 18, Color(1, 0.98, 0.99))
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hrow.add_child(ttl)
 	hrow.add_child(KpopUiStyle.make_label("本季风口：" + db.lookup_trend_name(state.current_trend_id) + "   ", 13, Color(1.0, 0.91, 0.65)))
@@ -85,16 +85,17 @@ func open_calendar(db: KpopDataLoader, state: KpopRunState) -> void:
 	grid.add_theme_constant_override("separation", 8)
 	pvb.add_child(grid)
 
-	var m_num: int = int(cal["month"])
-	var today_idx: int = int(cal["day_offset"])  # 0..1=空白期, 2..4=制作D-3..D-1, 5=D-DAY, 6=决胜安可
+	var start_m: int = [3, 6, 9, 11][clampi(state.season - 1, 0, 3)]
+	var today_idx: int = int(cal["day_offset"])  # 0..1=空白期(2周), 2..4=制作(3周), 5..7=打歌(3周)
 	var defs: Array = [
-		["%d/10 周一" % m_num, "空白 D1", "空白休整期", "养人 · 找朴大叔扩建"],
-		["%d/11 周二" % m_num, "空白 D2", "空白休整期", "练课解锁 · 可提前立项"],
-		["%d/12 周三" % m_num, "制作 D-3", "新歌立项日", "定曲风概念 · 灌分制作"],
-		["%d/13 周四" % m_num, "制作 D-2", "制作冲刺日", "录唱编舞暴击 · 急邀"],
-		["%d/14 周五" % m_num, "制作 D-1", "最终打磨日", "翻页签发 D-DAY 通行证"],
-		["%d/15 周六" % m_num, "D-DAY", "回归初舞台!", "带成品新歌登台首秀"],
-		["%d/16 周日" % m_num, "决胜日", "一位 & 安可", "中场冲刺 · 策略卡绝杀"]
+		["%d月 W1" % start_m, "空白 W1", "空白休整周", "外训 · 找朴大叔扩建"],
+		["%d月 W2" % start_m, "空白 W2", "空白休整周", "短视频 · 可提前立项"],
+		["%d月 W3" % start_m, "制作 W-3", "新专立项周", "定曲风概念 · 录唱编舞"],
+		["%d月 W4" % start_m, "制作 W-2", "制作冲刺周", "新歌持续打磨 · 急邀"],
+		["%d月 W1" % (start_m + 1), "制作 W-1", "最终彩排周", "收尾准备登台打歌"],
+		["%d月 W2" % (start_m + 1), "打歌 W1", "回归首周!", "初舞台首秀直播"],
+		["%d月 W3" % (start_m + 1), "打歌 W2", "打歌第2周", "签售 / 综艺 / 营销"],
+		["%d月 W4" % (start_m + 1), "打歌 W3", "榜单决选!", "TOP 10 揭晓 & 安可"]
 	]
 	for i in range(defs.size()):
 		var d: Array = defs[i]
@@ -158,7 +159,7 @@ class _CalendarDayCell extends PanelContainer:
 		vb.add_child(KpopUiStyle.make_label(t1, 13, Color(0.84, 0.15, 0.33) if is_today else main_c, true))
 		vb.add_child(KpopUiStyle.make_label(t2, 11, sub_c, true))
 		if is_today:
-			var tod := KpopUiStyle.make_label("● TODAY", 12, Color(0.84, 0.15, 0.33))
+			var tod := KpopUiStyle.make_label("● 本周", 12, Color(0.84, 0.15, 0.33))
 			tod.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			vb.add_child(tod)
 		elif is_show:

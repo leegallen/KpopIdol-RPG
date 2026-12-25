@@ -282,7 +282,7 @@ func open_property_office(db: KpopDataLoader, state: KpopRunState) -> void:
 	head_h.add_child(lv)
 	lv.add_child(KpopUiStyle.make_label("「房租大叔给你们缓着！趁着空白期手头宽裕，要换保姆车还是砸墙扩建功能间，大叔立马安排！」", 12, KpopUiStyle.COL_GOLD, true))
 	lv.add_child(KpopUiStyle.make_label(
-		"🚐 当前座驾：【%s】（每日 %d AP · 首次外出补觉 -%d 疲劳）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 4)), int(tcfg.get("commute_nap_recovery", 0))],
+		"🚐 当前座驾：【%s】（每周 %d AP · 每周首次外出车内补觉）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 4))],
 		12, KpopUiStyle.COL_CYAN, true
 	))
 
@@ -305,7 +305,7 @@ func open_property_office(db: KpopDataLoader, state: KpopRunState) -> void:
 			var err: String = KpopComebackRules.buy_transport_upgrade(db, state)
 			if err == "":
 				state.ap = mini(state.get_ap_max(db), state.ap + 1)
-				property_changed.emit("🚐 已提新车【%s】！每日 AP 上限升至 %d！" % [str(ncfg.get("name", "")), state.get_ap_max(db)])
+				property_changed.emit("🚐 已提新车【%s】！每周 AP 上限升至 %d！" % [str(ncfg.get("name", "")), state.get_ap_max(db)])
 				open_property_office(db, state)
 			else:
 				property_changed.emit(err)

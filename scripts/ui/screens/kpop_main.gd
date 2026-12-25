@@ -112,7 +112,7 @@ func _build_root_shell() -> void:
 	_tooltip.offset_right = 240.0
 	_tooltip.offset_top = 56.0
 	add_child(_tooltip)
-	_tooltip.bind_control(_date_btn, "📅 展开回归倒计时周历 [C]", "查看红笔圈注的 7 天回归倒计时、热点挑战日与宿敌预告", "", KpopUiStyle.COL_PINK)
+	_tooltip.bind_control(_date_btn, "📅 展开本季周程日历 [C]", "查看本季 8 周回归日程：空白期 ➔ 制作 3 周 ➔ 打歌 3 周", "", KpopUiStyle.COL_PINK)
 
 	_toast_lbl = KpopUiStyle.make_label("", 13, KpopUiStyle.COL_DANGER)
 	_toast_lbl.anchor_left = 0.5
@@ -141,8 +141,8 @@ func _refresh_hud() -> void:
 	if not _top_hud.visible:
 		return
 	var cal: Dictionary = state.get_calendar_info()
-	_date_btn.text = "📅 %s %s %s %s · %s" % [
-		str(cal["season_code"]), str(cal["date_short"]), str(cal["weekday"]), str(cal["weather"]), str(cal["deadline_txt"])
+	_date_btn.text = "📅 %s %s %s · %s" % [
+		str(cal["season_code"]), str(cal["date_short"]), str(cal["weather"]), str(cal["deadline_txt"])
 	]
 	for ch in _hud_pills_row.get_children():
 		ch.queue_free()

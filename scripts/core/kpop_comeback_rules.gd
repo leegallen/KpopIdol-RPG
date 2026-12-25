@@ -33,7 +33,7 @@ static func launch_act1_stage(db: KpopDataLoader, state: KpopRunState) -> Dictio
 		"ok": true, "scene_kind": "stage_live",
 		"bg_key": "stage", "use_commute": false,
 		"title": "ON AIR · 回归初舞台 LIVE（结尾妖精：%s）" % cname,
-		"subtitle": "3… 2… 1… 霓虹聚光灯全开！带着 3 天打磨的主打歌震撼首秀！",
+		"subtitle": "3… 2… 1… 霓虹聚光灯全开！带着 3 周打磨的主打歌震撼首秀！",
 		"emoji": "★", "member_indices": [0, 1, 2, 3],
 		"floats": floats, "unlock_banner": unlock_b
 	}
@@ -52,7 +52,7 @@ static func play_strategy_card(db: KpopDataLoader, state: KpopRunState, hand_idx
 	for w in (card.get("act_windows", []) as Array):
 		if int(w) == cur_act: ok_win = true
 	if not ok_win:
-		return "【%s】仅限第 %s 幕使用，第 %d 幕自动禁用。" % [str(card.get("name", "")), str(card.get("act_windows", [])), cur_act]
+		return "【%s】仅限打歌第 %s 周使用，第 %d 周不可打出。" % [str(card.get("name", "")), str(card.get("act_windows", [])), cur_act]
 	var cost_slots: int = int(card.get("cost_slots", 1))
 	if int(cb.get("slots_left", 0)) < cost_slots: return "本场剩余策略卡额度不足！"
 	var cost_funds: int = int(card.get("cost_funds", 0))
@@ -286,6 +286,21 @@ static func resolve_act3_and_encore(db: KpopDataLoader, state: KpopRunState) -> 
 
 	state.last_genre_id = str(cb.get("genre_id", ""))
 	state.last_concept_id = str(cb.get("concept_id", ""))
+	# 随发歌数量自然解锁剩余概念与高阶曲风（彻底取消硬凑的“概念课/采风”按钮）
+	state.songs_released += 1
+	var song_unlock_note: String = ""
+	if state.songs_released >= 1 and not state.unlocked_concepts.has("kpop_base:concept_dark_fairy"):
+		state.unlocked_concepts.append("kpop_base:concept_dark_fairy")
+		song_unlock_note = "✨ 发行第 1 首主打歌积淀经验，自然领悟新概念【暗黑童话 / 恶女】！"
+	elif state.songs_released >= 2 and not state.unlocked_concepts.has("kpop_base:concept_quiet_luxury"):
+		state.unlocked_concepts.append("kpop_base:concept_quiet_luxury")
+		song_unlock_note = "✨ 发行第 2 首主打歌迈向成熟，自然领悟新概念【静谧高奢 / 芭蕾优雅】！"
+	elif state.songs_released >= 3 and not state.unlocked_genres.has("kpop_base:genre_hyperpop"):
+		state.unlocked_genres.append("kpop_base:genre_hyperpop")
+		song_unlock_note = "✨ 发行第 3 首主打歌突破边界，自然领悟传说曲风【电子 Hyperpop】！"
+	if song_unlock_note != "":
+		encore_note += "\n" + song_unlock_note
+
 	var rec: Dictionary = {
 		"season": state.season, "code": str(scfg.get("code", "")), "won": won,
 		"rank": player_rank, "chart_ranking": entries, "prize_paid": prize_paid, "fans_gained": fans_gained,
@@ -353,7 +368,7 @@ static func advance_to_next_season(db: KpopDataLoader, state: KpopRunState) -> v
 	KpopPrepRules.refresh_phone_bubbles(db, state)
 	KpopPrepRules.refresh_gig_offers(state)
 	var scfg: Dictionary = db.get_season_cfg(state.season)
-	state.recent_event_banner = "进入 %s 空白期（2 天）：可找房东朴大叔扩建换车、养人练课，准备好了就立项新歌！" % str(scfg.get("code", ""))
+	state.recent_event_banner = "进入 %s 空白期（2 周）：找老师特训、拍短视频或找朴大叔扩建换车，准备好了就立项新歌！" % str(scfg.get("code", ""))
 
 
 static func evaluate_q4_ending(state: KpopRunState, q4_rec: Dictionary) -> Dictionary:

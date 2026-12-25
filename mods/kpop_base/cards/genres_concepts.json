@@ -119,7 +119,7 @@
 			"is_dark": true,
 			"fatigue_delta": 5,
 			"controversy_add": 15,
-			"desc": "概念课毕业解锁：舞台 +200、宣发 +200、争议 +15（暗黑概念吃黑红红利 +400）。"
+			"desc": "随发行 1 首主打歌自然领悟：舞台 +200、宣发 +200、争议 +15（暗黑概念吃黑红红利）。"
 		},
 		{
 			"id": "kpop_base:concept_quiet_luxury",
@@ -130,7 +130,7 @@
 			"promo_bonus": 150,
 			"fatigue_delta": -5,
 			"controversy_add": 0,
-			"desc": "主编好感 2 级或拉片采风解锁：舞台 +250、宣发 +150、全员疲劳 -5。"
+			"desc": "发行 2 首主打歌或主编好感 2 级领悟：舞台 +250、宣发 +150、全员疲劳 -5。"
 		},
 		{
 			"id": "kpop_base:concept_cyber",

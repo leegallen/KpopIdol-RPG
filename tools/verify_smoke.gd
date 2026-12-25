@@ -129,14 +129,11 @@ func _run() -> void:
 
 	# 5. 完整 Q1 -> Q4 闭环（2天空白期 -> 立项页 -> 3天开罗式灌分制作期 -> D-DAY仪式 -> 后台 -> 安可 -> 下季空白期）
 	for s_idx in range(4):
-		# A. 2天空白期养人（验证去学院化：声乐私教带通勤、办公室拉片采风不通勤、弘大短视频推进魅力灵感）
+		# A. 2周空白期养人（验证声乐私教带通勤 + 弘大短视频推进魅力灵感）
 		if s_idx == 0:
 			var crs_res: Dictionary = KpopPrepRules.do_course(db, st, "vocal")
 			if not bool(crs_res.get("ok", false)) or not bool(crs_res.get("use_commute", false)):
 				fails.append("External vocal teacher should succeed and trigger use_commute!")
-			var con_res: Dictionary = KpopPrepRules.do_course(db, st, "concept")
-			if not bool(con_res.get("ok", false)) or bool(con_res.get("use_commute", true)):
-				fails.append("Office concept research should succeed without commute!")
 			var sv_res: Dictionary = KpopPrepRules.do_short_video(db, st)
 			if not bool(sv_res.get("ok", false)) or int(st.course_progress.get("charm", 0)) < 50:
 				fails.append("Off-season short video should advance charm inspiration progress!")
@@ -197,6 +194,8 @@ func _run() -> void:
 		var p_rk: int = int(res_rec.get("rank", 0))
 		if crk.size() != 15 or p_rk < 1 or p_rk > 15:
 			fails.append("Q%d chart_ranking expected 15 acts and valid rank 1..15, got size=%d rank=%d" % [s_idx + 1, crk.size(), p_rk])
+		if s_idx == 0 and (st.songs_released != 1 or not st.unlocked_concepts.has("kpop_base:concept_dark_fairy")):
+			fails.append("Releasing 1st song should auto-unlock concept_dark_fairy!")
 		main._render_phase()
 
 		if s_idx == 0 and st.phase == "season_end":

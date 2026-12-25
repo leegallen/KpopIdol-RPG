@@ -71,25 +71,25 @@ func refresh() -> void:
 
 	match _state.phase:
 		"project_setup":
-			_header_lbl.text = "📀 %s 新专企划立项（锁定本季主打曲风、概念与 C 位 ➔ 进入 3 天开罗式制作灌分！）" % str(scfg.get("code", ""))
+			_header_lbl.text = "📀 %s 新专企划立项（锁定本季主打曲风、概念与 C 位 ➔ 开启 3 周制作冲刺！）" % str(scfg.get("code", ""))
 			_build_project_setup()
 		"act1":
 			if not bool(cb.get("launched", false)):
-				_header_lbl.text = "💄 %s 打歌后台待机室（核验制作期攒分成果，准备登台！）  |  策略卡额度：%d 张" % [str(scfg.get("code", "")), int(cb.get("slots_left", 0))]
+				_header_lbl.text = "💄 %s 回归打歌 · 第 1 周后台待机（核验主打歌，准备首秀！）  |  策略卡额度：%d 张" % [str(scfg.get("code", "")), int(cb.get("slots_left", 0))]
 			else:
-				_header_lbl.text = "📺 %s ON AIR · 第 1 幕【初舞台首周战报】  |  剩余策略卡额度：%d 张" % [str(scfg.get("code", "")), int(cb.get("slots_left", 0))]
+				_header_lbl.text = "📺 %s 打歌第 1 周【初舞台首周直播】  |  剩余策略卡额度：%d 张" % [str(scfg.get("code", "")), int(cb.get("slots_left", 0))]
 			_build_act1()
 			if show_hand:
 				_populate_hand_cards(1)
 		"act2":
-			_header_lbl.text = "🔥 %s ON AIR · 第 2 幕【中场冲刺与蓄力】  |  剩余额度：%d 张%s" % [
+			_header_lbl.text = "🔥 %s 打歌第 2 周【中场宣发冲刺】  |  剩余额度：%d 张%s" % [
 				str(scfg.get("code", "")), int(cb.get("slots_left", 0)),
-				" · 🔥直拍红利 +%d" % int(cb.get("act2_bonus", 0)) if int(cb.get("act2_bonus", 0)) > 0 else ""
+				" · 🔥初舞台直拍出圈！" if int(cb.get("act2_bonus", 0)) > 0 else ""
 			]
 			_build_act2()
 			_populate_hand_cards(2)
 		"act3":
-			_header_lbl.text = "🏆 %s ON AIR · 第 3 幕【总分亮牌 & 全开麦安可】  |  剩余额度：%d 张%s" % [
+			_header_lbl.text = "🏆 %s 打歌第 3 周【末放冲刺 & TOP 10 榜单揭晓】  |  剩余额度：%d 张%s" % [
 				str(scfg.get("code", "")), int(cb.get("slots_left", 0)),
 				" · ⚡下张卡翻倍 ×2" if bool(cb.get("active_double", false)) else ""
 			]
@@ -172,7 +172,7 @@ func _build_project_setup() -> void:
 		mr.add_child(mb_b)
 
 	var go := Button.new()
-	go.text = "📀  确认立项 · 开启 3 天新歌制作冲刺！（去练习室/弘大往新歌灌分）"
+	go.text = "📀  确认立项 · 开启 3 周新歌制作冲刺！"
 	go.custom_minimum_size = Vector2(0, 50)
 	go.add_theme_font_size_override("font_size", 16)
 	KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, true, 14)
@@ -216,9 +216,9 @@ func _build_act1() -> void:
 		return
 
 	_add_stage_banner()
-	_add_bars_panel("首周战报（可点击下方竖版小卡打出第 1 幕快攻 / 蓄力卡）")
+	_add_bars_panel("打歌第 1 周首秀实时分（可打出下方第 1 周策略小卡）")
 	var nx := Button.new()
-	nx.text = "进入第 2 幕【中场冲刺】 ➔"
+	nx.text = "进入打歌第 2 周【中场宣发冲刺】 ➔"
 	nx.custom_minimum_size = Vector2(0, 44)
 	KpopUiStyle.style_button(nx, KpopUiStyle.COL_CYAN, true, 12)
 	nx.pressed.connect(func() -> void:
@@ -230,7 +230,7 @@ func _build_act1() -> void:
 
 func _build_act2() -> void:
 	_add_stage_banner()
-	_add_bars_panel("中场得分对比（先做 3 选 1 策略冲刺，再决定是否打出下方小卡）")
+	_add_bars_panel("打歌第 2 周实时分（选定本周中场活动，再决定是否打出小卡）")
 	var chosen: String = str(_state.comeback.get("act2_choice", ""))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -257,7 +257,7 @@ func _build_act2() -> void:
 		row.add_child(b)
 
 	var nx := Button.new()
-	nx.text = "进入第 3 幕【一位亮牌 & 安可】 ➔"
+	nx.text = "进入打歌第 3 周【末放决选 & 榜单揭晓】 ➔"
 	nx.custom_minimum_size = Vector2(0, 44)
 	nx.disabled = (chosen == "")
 	KpopUiStyle.style_button(nx, KpopUiStyle.COL_PINK, true, 12)
@@ -270,9 +270,9 @@ func _build_act2() -> void:
 
 func _build_act3() -> void:
 	_add_stage_banner()
-	_add_bars_panel("终幕亮牌前最终读数（可打出下方第 3 幕绝杀 / 救火小卡；蓄力卡已自动锁定）")
+	_add_bars_panel("打歌第 3 周决选前最终读数（可打出下方第 3 周绝杀 / 护盾小卡）")
 	var fin := Button.new()
-	fin.text = "🏆 正式亮牌决胜 & 全开麦安可验收！"
+	fin.text = "🏆 揭晓本期打歌 TOP 10 榜单 & 安可舞台！"
 	fin.custom_minimum_size = Vector2(0, 48)
 	fin.add_theme_font_size_override("font_size", 16)
 	KpopUiStyle.style_button(fin, KpopUiStyle.COL_GOLD, true, 12)
@@ -440,7 +440,7 @@ func _build_season_end() -> void:
 	uvb.add_theme_constant_override("separation", 10)
 	up_p.add_child(uvb)
 
-	uvb.add_child(KpopUiStyle.make_label("🚐 座驾升级（提升每日 AP + 解锁新地图区域 + 底栏外出图标同步进化！）", 14, KpopUiStyle.COL_CYAN))
+	uvb.add_child(KpopUiStyle.make_label("🚐 座驾升级（提升每周 AP + 解锁新地图区域 + 底栏外出图标同步进化！）", 14, KpopUiStyle.COL_CYAN))
 	var tst: Dictionary = KpopComebackRules.get_next_transport_status(_db, _state)
 	if bool(tst.get("maxed", false)):
 		uvb.add_child(KpopUiStyle.make_label("✓ 已配备定制顶配保姆车（6 AP 满配）", 13, KpopUiStyle.COL_GOLD))
@@ -480,7 +480,7 @@ func _build_season_end() -> void:
 		erow.add_child(ebtn)
 
 	var next_s := Button.new()
-	next_s.text = "进入 Q%d 空白期休整（2 天 · 可随时找朴大叔扩建换车） ➔" % (_state.season + 1)
+	next_s.text = "进入 Q%d 空白期休整（2 周 · 可找朴大叔扩建换车） ➔" % (_state.season + 1)
 	next_s.custom_minimum_size = Vector2(0, 48)
 	KpopUiStyle.style_button(next_s, KpopUiStyle.COL_GOLD, true, 12)
 	next_s.pressed.connect(func() -> void:
@@ -572,7 +572,7 @@ func _populate_hand_cards(act_num: int) -> void:
 		for w in wins:
 			if int(w) == act_num: allowed = true
 		var reason: String = ""
-		if not allowed: reason = "第%d幕禁用" % act_num
+		if not allowed: reason = "第%d周不可用" % act_num
 		elif slots < int(c.get("cost_slots", 1)): reason = "额度已用完"
 		elif _state.funds < int(c.get("cost_funds", 0)): reason = "资金不足"
 		var cw := KpopCardWidget.new()

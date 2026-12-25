@@ -53,9 +53,6 @@ func _build_shell() -> void:
 	_office_workbench = KpopOfficeWorkbench.new()
 	_office_workbench.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_office_workbench.kickoff_requested.connect(func() -> void: kickoff_requested.emit())
-	_office_workbench.concept_research_requested.connect(func() -> void:
-		_emit_action(KpopPrepRules.do_course(_db, _state, "concept"))
-	)
 	_office_workbench.concept_polish_requested.connect(func() -> void:
 		_emit_action(KpopPrepRules.do_practice_station(_db, _state, "concept"))
 	)
@@ -153,7 +150,7 @@ func switch_room(room_id: String) -> void:
 
 func refresh() -> void:
 	var scfg: Dictionary = _db.get_season_cfg(_state.season)
-	var stage_tag: String = "空白期" if _state.is_offseason() else "制作期 D-%d" % _state.prep_days_left
+	var stage_tag: String = "空白期" if _state.is_offseason() else "制作期·距回归%d周" % _state.prep_days_left
 	_news_lbl.text = "%s %s · 风口【%s】  |  %s" % [
 		str(scfg.get("code", "Q1")), stage_tag, _db.lookup_trend_name(_state.current_trend_id), _state.recent_event_banner
 	]
@@ -218,8 +215,8 @@ func _setup_practice_world() -> void:
 func _setup_city_world() -> void:
 	var tcfg: Dictionary = _db.get_transport_cfg(_state.transport_tier)
 	var nap_r: int = int(tcfg.get("commute_nap_recovery", 0))
-	var nap_s: String = (" · 首次通勤打盹 -%d 疲劳" % nap_r) if nap_r > 0 else ""
-	_room_lbl.text = "🚐 首尔外出目的地（座驾：%s · %d AP/日%s）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 4)), nap_s]
+	var nap_s: String = (" · 每周首次通勤补觉") if nap_r > 0 else ""
+	_room_lbl.text = "🚐 首尔外出目的地（座驾：%s · %d AP/周%s）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 4)), nap_s]
 	room_stage.configure_room("hongdae_street", PackedVector2Array(), {})
 
 	var dim := ColorRect.new()

@@ -13,9 +13,10 @@ var ascension: int = 0
 var season: int = 1                # 1..4 (Q1春/Q2夏/Q3秋/Q4冬)
 # phase: title | prologue | prep | project_setup | ceremony | act1 | act2 | act3 | season_end | ending
 var phase: String = "title"
-# prep_stage: offseason (2天空白期养人/经营) | production (3天制作期给新歌灌分)
+# prep_stage: offseason (2周空白期养人/经营) | production (3周制作期给新歌灌分)
 var prep_stage: String = "offseason"
-var prep_days_left: int = 2        # 空白期 2->1；制作期 D-3->D-1 (3->1)
+var prep_days_left: int = 2        # 按周计数：空白期 2->1周；制作期 3->1周
+var songs_released: int = 0        # 已发行主打歌首数（随发歌数量自动解锁新概念/高阶曲风）
 var ap: int = 4
 var ap_recovered_this_turn: int = 0
 var commute_nap_used_today: bool = false
@@ -37,7 +38,7 @@ var song_project: Dictionary = {}
 # 每位成员独立持有：vocal/stage/charm/solo_pop/fatigue(个人疲劳)/trust(个人信任)
 var members: Array[Dictionary] = []
 var npc_ranks: Dictionary = {}
-var course_progress: Dictionary = {"vocal": 0, "stage": 0, "charm": 0, "concept": 0}
+var course_progress: Dictionary = {"vocal": 0, "stage": 0, "charm": 0}
 
 var unlocked_genres: Array[String] = []
 var unlocked_concepts: Array[String] = []
@@ -179,48 +180,49 @@ func has_solo_imbalance() -> bool:
 
 
 func get_calendar_info() -> Dictionary:
-	# 每季 7 天：Day0-1 空白期(2天) -> Day2-4 制作期(D-3..D-1) -> Day5 D-DAY 初舞台 -> Day6 决胜安可
+	# 按周推进的真实季度程表（每季 8 周：W1~W2 空白休整 -> W3~W5 新专制作 -> W6~W8 打歌 3 周）
 	var season_meta: Array = [
-		{"month": 4, "season_cn": "春", "weather": "晴"},
-		{"month": 7, "season_cn": "夏", "weather": "晴"},
-		{"month": 10, "season_cn": "秋", "weather": "微风"},
-		{"month": 12, "season_cn": "冬", "weather": "小雪"}
+		{"start_month": 3, "season_cn": "春", "weather": "晴"},
+		{"start_month": 6, "season_cn": "夏", "weather": "晴"},
+		{"start_month": 9, "season_cn": "秋", "weather": "微风"},
+		{"start_month": 11, "season_cn": "冬", "weather": "小雪"}
 	]
 	var sm: Dictionary = season_meta[clampi(season - 1, 0, 3)]
-	var month_num: int = int(sm["month"])
-	var day_offset: int = 0
+	var week_idx: int = 0  # 0..7
 	var deadline_txt: String = ""
 	if phase == "prep" and prep_stage == "offseason":
-		day_offset = clampi(2 - prep_days_left, 0, 1)
-		deadline_txt = "空白期 · 余 %d 天" % prep_days_left
+		week_idx = clampi(2 - prep_days_left, 0, 1)
+		deadline_txt = "空白期 · 余 %d 周" % prep_days_left
 	elif phase == "project_setup":
-		day_offset = 2
+		week_idx = 2
 		deadline_txt = "新专企划立项！"
 	elif phase == "prep" and prep_stage == "production":
-		day_offset = 2 + clampi(3 - prep_days_left, 0, 2)
-		deadline_txt = "制作冲刺 · D-%d" % prep_days_left
+		week_idx = 2 + clampi(3 - prep_days_left, 0, 2)
+		deadline_txt = "制作冲刺 · 距回归 %d 周" % prep_days_left
 	elif phase == "ceremony" or phase == "act1":
-		day_offset = 5
-		deadline_txt = "D-DAY · 回归舞台！"
-	elif phase == "season_end":
-		day_offset = 6
-		deadline_txt = "本季结算"
+		week_idx = 5
+		deadline_txt = "回归打歌 · 第 1 周"
+	elif phase == "act2":
+		week_idx = 6
+		deadline_txt = "回归打歌 · 第 2 周"
+	elif phase == "act3":
+		week_idx = 7
+		deadline_txt = "回归打歌 · 第 3 周（决选）"
 	else:
-		day_offset = 6
-		deadline_txt = "打歌决胜！"
-	var wdays: Array[String] = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
-	var day_num: int = 10 + day_offset
-	var wd: String = wdays[clampi(day_offset, 0, 6)]
+		week_idx = 7
+		deadline_txt = "本季榜单结算"
+	var m_num: int = int(sm["start_month"]) + int(week_idx / 4)
+	var w_in_m: int = (week_idx % 4) + 1
 	return {
 		"season_code": "Q%d" % season,
 		"season_cn": str(sm["season_cn"]),
 		"weather": str(sm["weather"]),
-		"month": month_num,
-		"day": day_num,
-		"weekday": wd,
-		"date_short": "%d / %d" % [month_num, day_num],
+		"month": m_num,
+		"week_in_month": w_in_m,
+		"weekday": "第%d周" % w_in_m,
+		"date_short": "%d月 第%d周" % [m_num, w_in_m],
 		"deadline_txt": deadline_txt,
-		"day_offset": day_offset
+		"day_offset": week_idx
 	}
 
 

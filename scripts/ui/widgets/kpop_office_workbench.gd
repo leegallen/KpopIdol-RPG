@@ -4,7 +4,6 @@ extends Control
 ## 队长办公室 · 老板工作台界面（无 Q 版小人、无房东、零二次弹窗：企划立项/新歌进度/宿敌情报/商演直派/卡册）
 
 signal kickoff_requested
-signal concept_research_requested
 signal concept_polish_requested
 signal gig_offer_accepted(offer_idx: int, member_idx: int)
 signal gig_offer_declined(offer_idx: int)
@@ -60,38 +59,26 @@ func _build_project_card(db: KpopDataLoader, state: KpopRunState) -> PanelContai
 	var vb: VBoxContainer = pair[1] as VBoxContainer
 
 	if state.is_offseason():
-		vb.add_child(KpopUiStyle.make_label("📅 空白期休整与经营（余 %d 天）" % state.prep_days_left, 16, KpopUiStyle.COL_GOLD))
+		vb.add_child(KpopUiStyle.make_label("📅 空白期休整与经营（余 %d 周）" % state.prep_days_left, 16, KpopUiStyle.COL_GOLD))
 		vb.add_child(KpopUiStyle.make_label(
-			"空白期适合：去【首尔外出】找声乐老师/去舞蹈教室/弘大拍短视频/找朴大叔扩建换车，或在办公室拉片采风、接商演攒钱。",
+			"空白期适合：去【首尔外出】找声乐老师、去舞蹈教室、弘大拍短视频或找朴大叔扩建换车，也可处理品牌邀约。已发行主打歌 %d 首（发歌越多，自然领悟越多风格概念）。" % state.songs_released,
 			12, KpopUiStyle.COL_TEXT, true
 		))
 		var sp := Control.new()
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vb.add_child(sp)
-		var btn_row := HBoxContainer.new()
-		btn_row.add_theme_constant_override("separation", 10)
-		vb.add_child(btn_row)
-		var res_b := Button.new()
-		res_b.text = "🎬 企划拉片采风 (1 AP · %d%%)" % int(state.course_progress.get("concept", 0))
-		res_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		res_b.custom_minimum_size = Vector2(0, 42)
-		res_b.disabled = (state.ap < 1)
-		KpopUiStyle.style_button(res_b, KpopUiStyle.COL_VIOLET, true, 10)
-		res_b.pressed.connect(func() -> void: concept_research_requested.emit())
-		btn_row.add_child(res_b)
 		var go := Button.new()
-		go.text = "🚀 立项 Q%d 本季新歌 ➔" % state.season
-		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		go.custom_minimum_size = Vector2(0, 42)
-		KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, true, 10)
+		go.text = "🚀 立即立项 Q%d 本季新歌（开启 3 周制作冲刺）➔" % state.season
+		go.custom_minimum_size = Vector2(0, 44)
+		KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, true, 12)
 		go.pressed.connect(func() -> void: kickoff_requested.emit())
-		btn_row.add_child(go)
+		vb.add_child(go)
 	else:
 		var spj: Dictionary = state.song_project
 		var calc: Dictionary = KpopComebackRules.compute_score_breakdown(db, state)
 		var bars: Dictionary = calc["bars"]
 		vb.add_child(KpopUiStyle.make_label(
-			"📀 本季新歌制作中 · %s × %s（D-%d）" % [str(spj.get("genre_name", "")), str(spj.get("concept_name", "")), state.prep_days_left],
+			"📀 本季新歌制作中 · %s × %s（距回归 %d 周）" % [str(spj.get("genre_name", "")), str(spj.get("concept_name", "")), state.prep_days_left],
 			15, KpopUiStyle.COL_PINK
 		))
 		var combo: Dictionary = spj.get("combo", {})
@@ -171,7 +158,7 @@ func _build_gig_card(_db: KpopDataLoader, state: KpopRunState) -> PanelContainer
 		if state.fans < 2000 and ed_rk < 1:
 			empty_txt = "📭 暂无品牌上门邀约\n目前知名度还不够，先积累更多粉丝或结识时尚圈人脉，就会有品牌方主动找上门。"
 		else:
-			empty_txt = "📭 今日品牌邀约已全部处理完毕，明天再看看有没有新邀约上门。"
+			empty_txt = "📭 本周品牌邀约已全部处理完毕，下周再看看有没有新邀约上门。"
 		vb.add_child(KpopUiStyle.make_label(empty_txt, 12, KpopUiStyle.COL_SUB, true))
 		return p
 
