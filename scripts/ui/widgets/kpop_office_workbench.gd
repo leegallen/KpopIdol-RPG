@@ -4,6 +4,7 @@ extends Control
 ## 队长办公室 · 老板工作台界面（无 Q 版小人、无房东、零二次弹窗：企划立项/新歌进度/宿敌情报/商演直派/卡册）
 
 signal kickoff_requested
+signal concept_research_requested
 signal concept_polish_requested
 signal gig_dispatched(member_idx: int)
 signal binder_requested
@@ -60,22 +61,30 @@ func _build_project_card(db: KpopDataLoader, state: KpopRunState) -> PanelContai
 	if state.is_offseason():
 		vb.add_child(KpopUiStyle.make_label("📅 空白期休整与经营（余 %d 天）" % state.prep_days_left, 16, KpopUiStyle.COL_GOLD))
 		vb.add_child(KpopUiStyle.make_label(
-			"空白期适合：去【首尔外出】上专业进修课解锁新曲风/找朴大叔扩建换车、在办公室接商演攒经费，或去练习室看队友状态。",
+			"空白期适合：去【首尔外出】找声乐老师/去舞蹈教室/弘大拍短视频/找朴大叔扩建换车，或在办公室拉片采风、接商演攒钱。",
 			12, KpopUiStyle.COL_TEXT, true
-		))
-		vb.add_child(KpopUiStyle.make_label(
-			"📌 提示：成员基础属性越高，立项后 3 天制作期往新歌灌分越猛、越容易触发灵光暴击！",
-			12, KpopUiStyle.COL_CYAN, true
 		))
 		var sp := Control.new()
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vb.add_child(sp)
+		var btn_row := HBoxContainer.new()
+		btn_row.add_theme_constant_override("separation", 10)
+		vb.add_child(btn_row)
+		var res_b := Button.new()
+		res_b.text = "🎬 企划拉片采风 (1 AP · %d%%)" % int(state.course_progress.get("concept", 0))
+		res_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		res_b.custom_minimum_size = Vector2(0, 42)
+		res_b.disabled = (state.ap < 1)
+		KpopUiStyle.style_button(res_b, KpopUiStyle.COL_VIOLET, true, 10)
+		res_b.pressed.connect(func() -> void: concept_research_requested.emit())
+		btn_row.add_child(res_b)
 		var go := Button.new()
-		go.text = "🚀 立即立项 Q%d 本季新歌（进入 3 天制作冲刺）" % state.season
-		go.custom_minimum_size = Vector2(0, 44)
-		KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, true, 12)
+		go.text = "🚀 立项 Q%d 本季新歌 ➔" % state.season
+		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		go.custom_minimum_size = Vector2(0, 42)
+		KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, true, 10)
 		go.pressed.connect(func() -> void: kickoff_requested.emit())
-		vb.add_child(go)
+		btn_row.add_child(go)
 	else:
 		var spj: Dictionary = state.song_project
 		var calc: Dictionary = KpopComebackRules.compute_score_breakdown(db, state)

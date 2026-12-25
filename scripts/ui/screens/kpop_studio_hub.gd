@@ -53,6 +53,9 @@ func _build_shell() -> void:
 	_office_workbench = KpopOfficeWorkbench.new()
 	_office_workbench.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_office_workbench.kickoff_requested.connect(func() -> void: kickoff_requested.emit())
+	_office_workbench.concept_research_requested.connect(func() -> void:
+		_emit_action(KpopPrepRules.do_course(_db, _state, "concept"))
+	)
 	_office_workbench.concept_polish_requested.connect(func() -> void:
 		_emit_action(KpopPrepRules.do_practice_station(_db, _state, "concept"))
 	)
@@ -169,7 +172,7 @@ func _setup_office_workbench() -> void:
 
 func _setup_practice_world() -> void:
 	var prod: bool = _state.is_production()
-	_room_lbl.text = "🎤 成员练习室（%s · 点击小人查档案 · F3 调试）" % ("制作期：点电钢录唱 / 点地板编舞灌分！" if prod else "空白期：自由休息与互动 · 基础进修课在【首尔外出】")
+	_room_lbl.text = "🎤 成员练习室（%s · 点击小人查档案 · F3 调试）" % ("制作期：点电钢录唱 / 点地板编舞灌分！" if prod else "空白期：自由休息与互动 · 声乐私教/舞蹈教室在【首尔外出】")
 	if prod:
 		var spj: Dictionary = _state.song_project
 		var calc: Dictionary = KpopComebackRules.compute_score_breakdown(_db, _state)
@@ -227,29 +230,27 @@ func _setup_city_world() -> void:
 	vb.add_theme_constant_override("separation", 12)
 	_city_overlay.add_child(vb)
 
-	# 方案 2：空白期外部专业进修学院条（1 AP · 2次解锁新曲风/概念；扩建自家功能间后也可在家高效练）
+	# 空白期只留 2 个真实外训入口（找声乐老师 / 去舞蹈教室；绝不硬塞“学院”与奇怪课程！）
 	if _state.is_offseason():
 		var ac_p := PanelContainer.new()
 		ac_p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ac_p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel(Color(0.09, 0.08, 0.19, 0.94), KpopUiStyle.COL_CYAN, 14, 10, 2))
 		vb.add_child(ac_p)
 		var ac_h := HBoxContainer.new()
-		ac_h.add_theme_constant_override("separation", 10)
+		ac_h.add_theme_constant_override("separation", 12)
 		ac_p.add_child(ac_h)
-		ac_h.add_child(KpopUiStyle.make_label("🎓 专业进修学院（空白期 1 AP · 2次毕业解锁新曲风/概念）：", 12, KpopUiStyle.COL_GOLD))
+		ac_h.add_child(KpopUiStyle.make_label("🎧 空白期外部特训（1 AP · 2次解锁新曲风/概念）：", 12, KpopUiStyle.COL_GOLD))
 		for cd in [
-			["vocal", "🎤 声乐学院", KpopUiStyle.COL_CYAN, "全团 Vocal +5（特长+7）· 进度 +50%（解锁抒情R&B）"],
-			["stage", "💃 舞蹈教室", KpopUiStyle.COL_PINK, "全团 Stage +5（特长+7）· 进度 +50%（解锁赛博/暗黑Trap）"],
-			["charm", "✨ 仪态魅力班", KpopUiStyle.COL_GOLD, "全团 Charm +5（特长+7）· 进度 +50%（解锁复古/Y2K）"],
-			["concept", "🎨 概念美学课", KpopUiStyle.COL_VIOLET, "全团 Charm +5（特长+7）· 进度 +50%（解锁暗黑童话/高奢）"]
+			["vocal", "🎤 找声乐老师", KpopUiStyle.COL_CYAN, "1对1声乐私教：全团 Vocal +5（特长+7）· 进度 +50%（2次解锁抒情R&B）"],
+			["stage", "💃 弘大舞蹈教室", KpopUiStyle.COL_PINK, "跟编舞师抠舞：全团 Stage +5（特长+7）· 进度 +50%（2次解锁赛博/暗黑Trap）"]
 		]:
 			var ck: String = str(cd[0])
 			var cb_btn := Button.new()
 			cb_btn.text = "%s (%d%%)" % [str(cd[1]), int(_state.course_progress.get(ck, 0))]
-			cb_btn.custom_minimum_size = Vector2(150, 34)
+			cb_btn.custom_minimum_size = Vector2(186, 36)
 			cb_btn.disabled = (_state.ap < 1)
 			KpopUiStyle.style_button(cb_btn, cd[2], true, 10)
-			_tooltip.bind_control(cb_btn, str(cd[1]) + " (1 AP)", str(cd[3]), "外出进修自动触发 P5 通勤过场（保姆车可车内补觉）", cd[2])
+			_tooltip.bind_control(cb_btn, str(cd[1]) + " (1 AP)", str(cd[3]), "外出特训自动触发 P5 通勤过场（保姆车可车内补觉）", cd[2])
 			cb_btn.pressed.connect(func() -> void:
 				_tooltip.hide_hint()
 				_emit_action(KpopPrepRules.do_course(_db, _state, ck))
@@ -264,9 +265,9 @@ func _setup_city_world() -> void:
 	var prod: bool = _state.is_production()
 	row.add_child(_make_city_card(
 		"hongdae_street", "", "弘大街头广场",
-		"新歌 Challenge 预热" if prod else "拍摄短视频营业", "1 AP", KpopUiStyle.COL_PINK,
-		"📣 新歌宣发 +150~250 · ♥ 粉丝 +1,200 · 触发通勤过场" if prod else "♥ 粉丝 +1,200（魅力≥60 再 +400）· 疲劳 +10 · 触发通勤过场",
-		_state.ap >= 1, func() -> void: _emit_action(KpopPrepRules.do_short_video(_state))
+		"新歌 Challenge 预热" if prod else "拍短视频实战 (%d%%)" % int(_state.course_progress.get("charm", 0)), "1 AP", KpopUiStyle.COL_PINK,
+		"📣 新歌宣发 +150~250 · ♥ 粉丝 +1,200 · 触发通勤过场" if prod else "♥ 粉丝 +1,200 · 全团 Charm +3 · 2次实战悟出复古/Y2K曲风！",
+		_state.ap >= 1, func() -> void: _emit_action(KpopPrepRules.do_short_video(_db, _state))
 	))
 	row.add_child(_make_city_card(
 		"bbq_shop", "kpop_base:npc_bbq_owner", "弘大深夜烤肉店", "顺伊姨母烤肉团建", "1 AP · ₩15k", KpopUiStyle.COL_GREEN,

@@ -358,20 +358,21 @@ static func do_course(db: KpopDataLoader, state: KpopRunState, course_key: Strin
 	state.course_progress[course_key] = new_prog
 
 	var titles: Dictionary = {
-		"vocal": ["首尔声乐学院进修", "专业声乐导师逐句纠正气息与共鸣…", "♪"],
-		"stage": ["弘大专业舞蹈教室", "跟随编舞大师强化爆发力与刀群舞精度…", "✦"],
-		"charm": ["江南仪态魅力班", "在镜头前打磨眼神管理与高奢表现力…", "✧"],
-		"concept": ["清潭概念美学沙龙", "研习前沿视觉企划，拓宽新专概念视野…", "★"]
+		"vocal": ["声乐私教老师 · 1对1练声", "资深声乐老师逐句纠正气息、混声与高音稳定度…", "♪"],
+		"stage": ["弘大舞蹈教室 · 跟编舞师抠舞", "租下专业排练厅，跟随编舞老师强化爆发力与刀群舞精度…", "✦"],
+		"charm": ["弘大街头实战 · 镜头网感磨炼", "在真实街景镜头前反复拿捏微表情与眼神管理…", "✧"],
+		"concept": ["办公室 · 企划拉片与视觉采风", "全员围着企划板复盘爆款 MV 与大秀，碰撞全新视觉概念…", "★"]
 	}
-	var td: Array = titles.get(course_key, ["专业进修课", "正在认真进修…", "♪"])
-	var c_bg: String = "cheongdam_lounge" if (course_key == "charm" or course_key == "concept") else "hongdae_street"
+	var td: Array = titles.get(course_key, ["专项打磨", "正在认真准备…", "♪"])
+	var is_office_research: bool = (course_key == "concept")
+	var c_bg: String = "office" if is_office_research else "hongdae_street"
 	return {
 		"ok": true, "scene_kind": "course_" + course_key,
-		"bg_key": c_bg, "use_commute": true,
+		"bg_key": c_bg, "use_commute": not is_office_research,
 		"title": str(td[0]), "subtitle": str(td[1]), "emoji": str(td[2]),
 		"member_indices": [0, 1, 2, 3],
 		"floats": ["全团 %s +%d" % [spec_attr.capitalize(), max_gain], "全员疲劳 +10"],
-		"progress_label": "%s解锁进度" % str(td[0]),
+		"progress_label": "%s灵感进度" % ("企划概念" if is_office_research else str(td[0]).split(" · ")[0]),
 		"progress_from": old_prog, "progress_to": display_to,
 		"unlock_banner": unlock_banner
 	}
@@ -394,7 +395,7 @@ static func _unlock_by_course(db: KpopDataLoader, state: KpopRunState, course_ke
 	return "★ 课程深造毕业！粉丝 +1,500"
 
 
-static func do_short_video(state: KpopRunState) -> Dictionary:
+static func do_short_video(db: KpopDataLoader, state: KpopRunState) -> Dictionary:
 	if state.phase != "prep" or state.ap < 1:
 		return {"ok": false, "err": "今日 AP 不足。"}
 	state.ap -= 1
@@ -403,20 +404,39 @@ static func do_short_video(state: KpopRunState) -> Dictionary:
 	state.fans += fan_gain
 	add_all_fatigue(state, 10)
 	var fl: Array[String] = ["粉丝 +%d" % fan_gain, "全员疲劳 +10"]
-	var t_str: String = "弘大街头 · 短视频营业"
+	var t_str: String = "弘大街头 · 短视频实战营业"
 	var unlock_b: String = ""
+	var prog_from: int = -1
+	var prog_to: int = -1
 	if state.is_production():
 		var p_add: int = 150 + (100 if float(st.get("team_charm", 50.0)) >= 60.0 else 0)
 		state.song_project["promo"] = int(state.song_project.get("promo", 0)) + p_add
 		fl.insert(0, "新歌 📣 宣发 +%d" % p_add)
 		t_str = "弘大街头 · 新歌 Challenge 预热"
 		unlock_b = "🔥 新歌预热舞刷屏！新歌宣发直接 +%d" % p_add
-	return {
+	else:
+		# 空白期实战拍短视频：自然磨炼全团镜头感 Charm +3，每拍 2 次悟出复古/Y2K！
+		for m in state.members:
+			m["charm"] = mini(100, int(m.get("charm", 45)) + 3)
+		fl.insert(1, "全团 Charm +3（镜头实战）")
+		prog_from = int(state.course_progress.get("charm", 0))
+		prog_to = prog_from + 50
+		if prog_to >= 100:
+			state.course_progress["charm"] = 0
+			unlock_b = _unlock_by_course(db, state, "charm")
+		else:
+			state.course_progress["charm"] = prog_to
+	var res: Dictionary = {
 		"ok": true, "scene_kind": "short_video",
 		"bg_key": "hongdae_street", "use_commute": true,
 		"title": t_str, "subtitle": "REC ● 竖屏运镜拉满，弹幕和粉丝数一起飙升！",
 		"emoji": "♥", "member_indices": [0, 2, 3], "floats": fl, "unlock_banner": unlock_b
 	}
+	if prog_from >= 0:
+		res["progress_label"] = "镜头网感灵感进度"
+		res["progress_from"] = prog_from
+		res["progress_to"] = prog_to
+	return res
 
 
 static func do_commercial_gig(state: KpopRunState, member_idx: int) -> Dictionary:
