@@ -166,7 +166,7 @@ func _build_rival_card(db: KpopDataLoader, state: KpopRunState) -> PanelContaine
 		], 12, KpopUiStyle.COL_CYAN, true
 	))
 	info.add_child(KpopUiStyle.make_label(
-		"🎤 安可底线：全员 Vocal ≥ %d（封神均分 ≥ %d）" % [int(scfg.get("encore_min_vocal", 42)), int(scfg.get("encore_god_vocal", 62))],
+		"🎤 安可底线：全员唱功 ≥ %d（封神均分 ≥ %d）" % [int(scfg.get("encore_min_vocal", 42)), int(scfg.get("encore_god_vocal", 62))],
 		12, KpopUiStyle.COL_TEXT
 	))
 	info.add_child(KpopUiStyle.make_label(

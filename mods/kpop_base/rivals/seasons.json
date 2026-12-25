@@ -51,7 +51,7 @@
 			"rival_ace_name": "APEX-G 队长 · 尹智秀",
 			"rival_portrait": "assets/npcs/portraits/rival_q3_ace.png",
 			"rival_company": "星冕娱乐 (A-ENT)",
-			"rival_desc": "顶级 Vocal 与概念美学压制！音乐实力柱极高，安可全开麦检验真章。",
+			"rival_desc": "顶级唱功与概念美学压制！音乐实力柱极高，安可全开麦检验真章。",
 			"target_total": 6800,
 			"rival_bars": {"music": 2500, "stage": 2200, "promo": 2100},
 			"encore_min_vocal": 52,
@@ -122,21 +122,21 @@
 			"name": "隔音录音棚",
 			"icon": "🎙",
 			"cost": 65000,
-			"desc": "声乐课 Vocal 额外 +2 · 回归音乐实力固定 +200"
+			"desc": "声乐特训唱功额外 +2 · 回归音乐实力固定 +200"
 		},
 		{
 			"id": "dance_studio",
 			"name": "镜面直拍厅",
 			"icon": "💃",
 			"cost": 65000,
-			"desc": "舞台课 Stage 额外 +2 · 回归舞台表现固定 +200 · 短视频粉丝 +300"
+			"desc": "舞蹈特训舞台额外 +2 · 回归舞台表现固定 +200 · 短视频粉丝 +300"
 		},
 		{
 			"id": "styling_room",
 			"name": "独立妆造间",
 			"icon": "✨",
 			"cost": 65000,
-			"desc": "魅力课 Charm 额外 +2 · 单人商业通告额外 +₩20,000"
+			"desc": "魅力成长额外 +2 · 单人商业通告额外 +₩20,000"
 		},
 		{
 			"id": "lounge_bar",

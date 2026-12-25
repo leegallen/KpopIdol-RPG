@@ -32,7 +32,7 @@ static func launch_act1_stage(db: KpopDataLoader, state: KpopRunState) -> Dictio
 	return {
 		"ok": true, "scene_kind": "stage_live",
 		"bg_key": "stage", "use_commute": false,
-		"title": "ON AIR · 回归初舞台 LIVE（Ending Fairy：%s）" % cname,
+		"title": "ON AIR · 回归初舞台 LIVE（结尾妖精：%s）" % cname,
 		"subtitle": "3… 2… 1… 霓虹聚光灯全开！带着 3 天打磨的主打歌震撼首秀！",
 		"emoji": "★", "member_indices": [0, 1, 2, 3],
 		"floats": floats, "unlock_banner": unlock_b
@@ -210,7 +210,7 @@ static func resolve_act3_and_encore(db: KpopDataLoader, state: KpopRunState) -> 
 	var ts: Dictionary = state.get_team_stats(int(cb.get("center_idx", 0)))
 
 	var encore_status: String = "skipped"
-	var encore_note: String = "惜败宿敌，未触发安可（点亮逆风 underdog 翻盘状态，下季解锁逆风底牌！）。"
+	var encore_note: String = "惜败宿敌，未触发安可（已激活「逆风翻盘」状态，下季解锁逆风底牌！）。"
 	if won:
 		state.wins_count += 1; state.underdog = false
 		state.funds += int(scfg.get("prize_win", 60000))

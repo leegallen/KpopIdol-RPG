@@ -196,8 +196,8 @@ func _setup_practice_world() -> void:
 	if prod:
 		var ts: Dictionary = _state.get_team_stats(int(_state.song_project.get("center_idx", 0)))
 		var pins: Array = [
-			["vocal", "录唱", "+%d" % int(round(float(ts["team_vocal"]) * 3.0)), Vector2(235, 425), KpopUiStyle.COL_CYAN, "棚内录唱合练 (1 AP)", "🎵 往新歌灌入音乐实力分（吃全团 Vocal，触发灵光暴击再 +100！）"],
-			["stage", "编舞", "+%d" % int(round(float(ts["team_stage"]) * 3.0)), Vector2(640, 395), KpopUiStyle.COL_PINK, "主打编舞合练 (1 AP)", "🔥 往新歌灌入舞台表现分（吃全团 Stage，暴击再 +100！）"]
+			["vocal", "录唱", "+%d" % int(round(float(ts["team_vocal"]) * 3.0)), Vector2(235, 425), KpopUiStyle.COL_CYAN, "棚内录唱合练 (1 AP)", "🎵 往新歌灌入音乐实力分（吃全团唱功，触发灵光暴击再 +100！）"],
+			["stage", "编舞", "+%d" % int(round(float(ts["team_stage"]) * 3.0)), Vector2(640, 395), KpopUiStyle.COL_PINK, "主打编舞合练 (1 AP)", "🔥 往新歌灌入舞台表现分（吃全团舞台，暴击再 +100！）"]
 		]
 		for pd in pins:
 			room_stage.add_room_pin("station:" + str(pd[0]), str(pd[1]), str(pd[2]), pd[3], pd[4], str(pd[5]), str(pd[6]))
@@ -241,8 +241,8 @@ func _setup_city_world() -> void:
 		ac_p.add_child(ac_h)
 		ac_h.add_child(KpopUiStyle.make_label("🎧 空白期外部特训（1 AP · 2次解锁新曲风/概念）：", 12, KpopUiStyle.COL_GOLD))
 		for cd in [
-			["vocal", "🎤 找声乐老师", KpopUiStyle.COL_CYAN, "1对1声乐私教：全团 Vocal +5（特长+7）· 进度 +50%（2次解锁抒情R&B）"],
-			["stage", "💃 弘大舞蹈教室", KpopUiStyle.COL_PINK, "跟编舞师抠舞：全团 Stage +5（特长+7）· 进度 +50%（2次解锁赛博/暗黑Trap）"]
+			["vocal", "🎤 找声乐老师", KpopUiStyle.COL_CYAN, "1对1声乐私教：全团唱功 +5（特长+7）· 进度 +50%（2次解锁抒情R&B）"],
+			["stage", "💃 弘大舞蹈教室", KpopUiStyle.COL_PINK, "跟编舞师抠舞：全团舞台 +5（特长+7）· 进度 +50%（2次解锁赛博/暗黑Trap）"]
 		]:
 			var ck: String = str(cd[0])
 			var cb_btn := Button.new()
@@ -265,8 +265,8 @@ func _setup_city_world() -> void:
 	var prod: bool = _state.is_production()
 	row.add_child(_make_city_card(
 		"hongdae_street", "", "弘大街头广场",
-		"新歌 Challenge 预热" if prod else "拍短视频实战 (%d%%)" % int(_state.course_progress.get("charm", 0)), "1 AP", KpopUiStyle.COL_PINK,
-		"📣 新歌宣发 +150~250 · ♥ 粉丝 +1,200 · 触发通勤过场" if prod else "♥ 粉丝 +1,200 · 全团 Charm +3 · 2次实战悟出复古/Y2K曲风！",
+		"新歌挑战舞预热" if prod else "拍短视频实战 (%d%%)" % int(_state.course_progress.get("charm", 0)), "1 AP", KpopUiStyle.COL_PINK,
+		"📣 新歌宣发 +150~250 · ♥ 粉丝 +1,200 · 触发通勤过场" if prod else "♥ 粉丝 +1,200 · 全团魅力 +3 · 2次实战悟出复古/Y2K曲风！",
 		_state.ap >= 1, func() -> void: _emit_action(KpopPrepRules.do_short_video(_db, _state))
 	))
 	row.add_child(_make_city_card(
@@ -276,7 +276,7 @@ func _setup_city_world() -> void:
 	))
 	row.add_child(_make_city_card(
 		"hongdae_street", "kpop_base:npc_cafe_barista", "深夜手冲咖啡馆", "陆哥护嗓解压特调", "1 AP · ₩6k", KpopUiStyle.COL_GOLD,
-		"☕ 全员疲劳 -20 · ♥ 信任 +5 · 🎤 最低 Vocal 成员 +4",
+		"☕ 全员疲劳 -20 · ♥ 信任 +5 · 🎤 最低唱功成员 +4",
 		_state.ap >= 1 and _state.funds >= 6000, func() -> void: _emit_action(KpopPrepRules.do_cafe_relax(_state))
 	))
 	row.add_child(_make_city_card(

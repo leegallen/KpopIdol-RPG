@@ -166,7 +166,7 @@ func _build_project_setup() -> void:
 		mb_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mb_b.custom_minimum_size = Vector2(0, 42)
 		KpopUiStyle.style_button(mb_b, KpopUiStyle.COL_GOLD if _sel_center == i else KpopUiStyle.COL_SUB, _sel_center == i)
-		_tooltip.bind_control(mb_b, str(mb.get("name", "")), "💃 Stage %d  ·  ✨ Charm %d  ·  个人疲劳 %d" % [int(mb.get("stage", 0)), int(mb.get("charm", 0)), int(mb.get("fatigue", 10))], str(mb.get("trait_desc", "")), KpopUiStyle.COL_GOLD)
+		_tooltip.bind_control(mb_b, str(mb.get("name", "")), "💃 舞台 %d  ·  ✨ 魅力 %d  ·  个人疲劳 %d" % [int(mb.get("stage", 0)), int(mb.get("charm", 0)), int(mb.get("fatigue", 10))], str(mb.get("trait_desc", "")), KpopUiStyle.COL_GOLD)
 		var ic: int = i
 		mb_b.pressed.connect(func() -> void: _sel_center = ic; refresh())
 		mr.add_child(mb_b)
@@ -198,7 +198,7 @@ func _build_act1() -> void:
 		vb.add_theme_constant_override("separation", 10)
 		p.add_child(vb)
 		vb.add_child(KpopUiStyle.make_label(
-			"📀 本季主打曲：【%s × %s】  |  Ending Fairy C位：%s  |  制作期共打磨 %d 次" % [
+			"📀 本季主打曲：【%s × %s】  |  结尾妖精 C位：%s  |  制作期共打磨 %d 次" % [
 				str(spj.get("genre_name", "")), str(spj.get("concept_name", "")), cname, int(spj.get("sessions", 0))
 			], 14, KpopUiStyle.COL_GOLD, true
 		))
@@ -393,7 +393,7 @@ func _build_season_end() -> void:
 	res_p.add_child(rvb)
 	rvb.add_child(KpopUiStyle.make_label("%s 最终比分：%d vs 宿敌 %d  ——  %s" % [
 		str(rec.get("code", "")), int(rec.get("total", 0)), int(rec.get("rival_total", 0)),
-		"🏆 夺下一位！" if won else "⚡ 惜败（下季触发逆风 underdog 特别卡池！）"
+		"🏆 夺下一位！" if won else "⚡ 惜败（下季激活「逆风翻盘」特别卡池！）"
 	], 17, KpopUiStyle.COL_GOLD if won else KpopUiStyle.COL_PINK))
 	rvb.add_child(KpopUiStyle.make_label("安可与赛后：" + str(rec.get("encore_note", "")), 13, KpopUiStyle.COL_TEXT, true))
 

@@ -101,7 +101,7 @@ func open_member_profile(db: KpopDataLoader, state: KpopRunState, member_idx: in
 	var trust: int = int(m.get("trust", 70))
 
 	info.add_child(KpopUiStyle.make_label(
-		"🎤 Vocal %d   |   💃 Stage %d   |   ✨ Charm %d   |   人气占比 %d%%" % [
+		"🎤 唱功 %d   |   💃 舞台 %d   |   ✨ 魅力 %d   |   人气占比 %d%%" % [
 			int(m.get("vocal", 45)), int(m.get("stage", 45)), int(m.get("charm", 45)), share_pct
 		], 14, KpopUiStyle.COL_CYAN
 	))
@@ -172,7 +172,7 @@ func open_office_intel(db: KpopDataLoader, state: KpopRunState) -> void:
 		], 12, KpopUiStyle.COL_CYAN, true
 	))
 	bvb.add_child(KpopUiStyle.make_label(
-		"全开麦安可底线：全员 Vocal ≥ %d（封神均分 ≥ %d）" % [int(scfg.get("encore_min_vocal", 42)), int(scfg.get("encore_god_vocal", 62))],
+		"全开麦安可底线：全员唱功 ≥ %d（封神均分 ≥ %d）" % [int(scfg.get("encore_min_vocal", 42)), int(scfg.get("encore_god_vocal", 62))],
 		12, KpopUiStyle.COL_GOLD
 	))
 

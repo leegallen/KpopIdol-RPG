@@ -9,7 +9,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 1 · 快攻",
+			"tag": "第 1 幕 · 快攻",
 			"desc": "第 1 幕可用：舞台表现 +400，且立刻涨粉丝 +600。",
 			"effects": [{"op": "add_stage", "value": 400}, {"op": "add_fans", "value": 600}]
 		},
@@ -22,7 +22,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 1 · 滚雪球",
+			"tag": "第 1 幕 · 滚雪球",
 			"desc": "第 1 幕可用：舞台表现 +300，且第 2 幕中场冲刺额外 +250 分。",
 			"effects": [{"op": "add_stage", "value": 300}, {"op": "add_act2_bonus", "value": 250}]
 		},
@@ -35,7 +35,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 1 · 回血",
+			"tag": "第 1 幕 · 回血",
 			"desc": "第 1 幕可用：粉丝宣发 +400，资金立刻回笼 +₩25,000。",
 			"effects": [{"op": "add_promo", "value": 400}, {"op": "add_funds", "value": 25000}]
 		},
@@ -48,7 +48,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 20000,
-			"tag": "ACT 1 · 压制",
+			"tag": "第 1 幕 · 压制",
 			"desc": "第 1 幕可用（花 ₩20,000）：音乐 +200、宣发 +200，宿敌总分 -300。",
 			"effects": [{"op": "add_music", "value": 200}, {"op": "add_promo", "value": 200}, {"op": "nerf_rival", "value": 300}]
 		},
@@ -61,7 +61,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 1~2 · 蓄力",
+			"tag": "第 1~2 幕 · 蓄力",
 			"desc": "仅第 1~2 幕可用（第 3 幕禁用）：本场策略卡额度 +2（净多打 1 张，限 1 次）。",
 			"effects": [{"op": "add_slots_once", "value": 2}]
 		},
@@ -74,7 +74,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 1~2 · 增幅",
+			"tag": "第 1~2 幕 · 增幅",
 			"desc": "仅第 1~2 幕可用（第 3 幕禁用）：争议 +15，下一幕打出的第一张加分卡翻倍（×2）；韩知夏信任 -10。",
 			"effects": [{"op": "add_controversy", "value": 15}, {"op": "set_next_act_double", "value": 2}]
 		},
@@ -87,7 +87,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 2 · 宣发",
+			"tag": "第 2 幕 · 宣发",
 			"desc": "第 2 幕可用：粉丝宣发 +450，全员信任 +10。",
 			"effects": [{"op": "add_promo", "value": 450}, {"op": "add_all_trust", "value": 10}]
 		},
@@ -100,7 +100,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 2 · 综艺",
+			"tag": "第 2 幕 · 综艺",
 			"desc": "第 2 幕可用：粉丝宣发 +400，且全员疲劳 -15。",
 			"effects": [{"op": "add_promo", "value": 400}, {"op": "add_fatigue", "value": -15}]
 		},
@@ -113,8 +113,8 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 3 · 音乐绝杀",
-			"desc": "第 3 幕可用：若全团平均 Vocal ≥ 60，音乐实力 +600（否则 +300）。",
+			"tag": "第 3 幕 · 音乐绝杀",
+			"desc": "第 3 幕可用：若全团平均唱功 ≥ 60，音乐实力 +600（否则 +300）。",
 			"effects": [{"op": "cond_vocal_music", "threshold": 60, "high": 600, "low": 300}]
 		},
 		{
@@ -126,7 +126,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 3 · 投票绝杀",
+			"tag": "第 3 幕 · 投票绝杀",
 			"desc": "第 3 幕可用：粉丝宣发 +500（若团魂共鸣已点亮则改为 +700）。",
 			"effects": [{"op": "add_promo_spirit", "base": 500, "spirit": 700}]
 		},
@@ -139,7 +139,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 3 · 救火护盾",
+			"tag": "第 3 幕 · 救火护盾",
 			"desc": "第 3 幕可用：自动抵消安可破音车祸热搜，并清除 20 点争议度。",
 			"effects": [{"op": "grant_encore_shield", "value": 1}, {"op": "add_controversy", "value": -20}]
 		},
@@ -152,7 +152,7 @@
 			"underdog_only": false,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "ACT 3 · 保底",
+			"tag": "第 3 幕 · 保底",
 			"desc": "第 3 幕可用：安可破音线降低 10 点保底，宣发 +200（不可封神，韩知夏信任 -10）。",
 			"effects": [{"op": "encore_safe_pad", "value": 10}, {"op": "add_promo", "value": 200}]
 		},
@@ -165,8 +165,8 @@
 			"underdog_only": true,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "逆风 · ACT 1",
-			"desc": "逆风专属（第 1 幕）：全员疲劳 +15；全团 Stage ≥ 55 则舞台表现 +900（否则 +300）。",
+			"tag": "逆风 · 第 1 幕",
+			"desc": "逆风专属（第 1 幕）：全员疲劳 +15；全团舞台 ≥ 55 则舞台表现 +900（否则 +300）。",
 			"effects": [{"op": "add_fatigue", "value": 15}, {"op": "cond_stage_bonus", "threshold": 55, "high": 900, "low": 300}]
 		},
 		{
@@ -178,7 +178,7 @@
 			"underdog_only": true,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "逆风 · ACT 2",
+			"tag": "逆风 · 第 2 幕",
 			"desc": "逆风专属（第 2 幕）：争议 +10，粉丝宣发 +700，全员信任 +10。",
 			"effects": [{"op": "add_controversy", "value": 10}, {"op": "add_promo", "value": 700}, {"op": "add_all_trust", "value": 10}]
 		},
@@ -191,7 +191,7 @@
 			"underdog_only": true,
 			"cost_slots": 1,
 			"cost_funds": 0,
-			"tag": "逆风 · ACT 3",
+			"tag": "逆风 · 第 3 幕",
 			"desc": "逆风专属（第 3 幕）：直接削减宿敌总分 -800，争议 +20、韩知夏信任 -10。",
 			"effects": [{"op": "nerf_rival", "value": 800}, {"op": "add_controversy", "value": 20}, {"op": "add_member_trust", "member_id": "kpop_base:m1_vocal", "value": -10}]
 		}

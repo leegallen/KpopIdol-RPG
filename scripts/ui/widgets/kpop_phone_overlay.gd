@@ -186,7 +186,7 @@ func _refresh_body() -> void:
 			cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cvb.add_theme_constant_override("separation", 3)
 			crow.add_child(cvb)
-			var status_s: String = ("🔒 需%s解锁" % str(_db.get_transport_cfg(req_t).get("name", "升级座驾"))) if locked else ("Rank %d / 5" % rk)
+			var status_s: String = ("🔒 需%s解锁" % str(_db.get_transport_cfg(req_t).get("name", "升级座驾"))) if locked else ("好感 %d / 5 级" % rk)
 			cvb.add_child(KpopUiStyle.make_label("%s  ·  %s" % [str(npc.get("name", "")), status_s], 12, KpopUiStyle.COL_GOLD if not locked else KpopUiStyle.COL_SUB))
 			cvb.add_child(KpopUiStyle.make_label(str(npc.get("unlock_desc", "")), 11, KpopUiStyle.COL_SUB, true))
 		return

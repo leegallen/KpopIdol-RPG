@@ -72,7 +72,7 @@
 			"unlock_source": "composer3",
 			"controversy_add": 5,
 			"require_combo_penalty": 200,
-			"desc": "作曲人 Rank 3 解锁：音乐 +500、舞台 +300；若未凑出绝妙组合则音乐 -200。"
+			"desc": "作曲人好感 3 级解锁：音乐 +500、舞台 +300；若未凑出绝妙组合则音乐 -200。"
 		}
 	],
 	"concepts": [
@@ -130,7 +130,7 @@
 			"promo_bonus": 150,
 			"fatigue_delta": -5,
 			"controversy_add": 0,
-			"desc": "主编 Rank 2 或概念课解锁：舞台 +250、宣发 +150、全员疲劳 -5。"
+			"desc": "主编好感 2 级或拉片采风解锁：舞台 +250、宣发 +150、全员疲劳 -5。"
 		},
 		{
 			"id": "kpop_base:concept_cyber",
@@ -143,7 +143,7 @@
 			"stage_req_bonus": 300,
 			"fatigue_delta": 5,
 			"controversy_add": 0,
-			"desc": "舞台课毕业解锁：舞台 +200；若全团 Stage ≥ 65，舞台再额外 +300。"
+			"desc": "舞蹈教室解锁：舞台 +200；若全团舞台 ≥ 65，舞台再额外 +300。"
 		}
 	]
 }
