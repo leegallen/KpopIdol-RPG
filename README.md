@@ -16,8 +16,12 @@
   - 12 位对标 P5 的外部交互 NPC 与 Q1~Q4 宿敌（5 行业合作方 + 3 据点老板 + 4 宿敌 CEO/女团代表）
   - 10 张 2.5D 房间、活动据点、直播舞台与交通工具内景
 
+## 核心文档（唯一真相源 · 仅维护以下 3 份）
+- 核心玩法与数值规范：[docs/kpop-rpg-gdd.md](docs/kpop-rpg-gdd.md)
+- UI/UX 交互、2.5D 镜头与实机定稿图：[docs/ui-ux-spec.md](docs/ui-ux-spec.md)
+- 角色、12 位外部交互 NPC 与 10 张场景清单：[docs/kpop-p5-npc-scene-bible.md](docs/kpop-p5-npc-scene-bible.md)
+
 ## 开发与验证
-- 策划文档：[docs/kpop-rpg-gdd.md](docs/kpop-rpg-gdd.md)、[docs/kpop-p5-npc-scene-bible.md](docs/kpop-p5-npc-scene-bible.md)
 - 无白边二次元自动抠图脚本：`tools/cutout_anime.py`（首次运行自动下载 `isnet-anime.onnx` 至本地 `tools/models/`，已忽略不入库）
 - Headless 全链路自动化烟雾验证：
   ```powershell
