@@ -70,9 +70,12 @@ func refresh() -> void:
 	_hand_tray.visible = show_hand
 
 	match _state.phase:
+		"project_setup":
+			_header_lbl.text = "📀 %s 新专企划立项（锁定本季主打曲风、概念与 C 位 ➔ 进入 3 天开罗式制作灌分！）" % str(scfg.get("code", ""))
+			_build_project_setup()
 		"act1":
 			if not bool(cb.get("launched", false)):
-				_header_lbl.text = "💄 %s 打歌后台待机室（D-1 确认曲目单、概念与 Ending Fairy C位）  |  策略卡额度：%d 张" % [str(scfg.get("code", "")), int(cb.get("slots_left", 0))]
+				_header_lbl.text = "💄 %s 打歌后台待机室（核验制作期攒分成果，准备登台！）  |  策略卡额度：%d 张" % [str(scfg.get("code", "")), int(cb.get("slots_left", 0))]
 			else:
 				_header_lbl.text = "📺 %s ON AIR · 第 1 幕【初舞台首周战报】  |  剩余策略卡额度：%d 张" % [str(scfg.get("code", "")), int(cb.get("slots_left", 0))]
 			_build_act1()
@@ -100,84 +103,113 @@ func refresh() -> void:
 			_build_ending()
 
 
+func _build_project_setup() -> void:
+	_add_backstage_banner()
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel())
+	_body_box.add_child(p)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	p.add_child(vb)
+
+	vb.add_child(KpopUiStyle.make_label("① 锁定本季主打曲风（立刻赋予新歌初始底分）", 14, KpopUiStyle.COL_CYAN))
+	var gr := HBoxContainer.new()
+	gr.add_theme_constant_override("separation", 10)
+	vb.add_child(gr)
+	for gid in _state.unlocked_genres:
+		var g: Dictionary = _db.genres_by_id.get(gid, {})
+		var is_t: bool = (gid == _state.current_trend_id)
+		var b := Button.new()
+		b.text = "%s%s" % [str(g.get("name", gid)), " 🔥风口" if is_t else ""]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 44)
+		KpopUiStyle.style_button(b, KpopUiStyle.COL_GOLD if _sel_genre == gid else KpopUiStyle.COL_CYAN, _sel_genre == gid)
+		_tooltip.bind_control(b, str(g.get("name", "")), "音乐 +%d · 舞台 +%d · 宣发 +%d" % [int(g.get("music_bonus", 0)), int(g.get("stage_bonus", 0)), int(g.get("promo_bonus", 0))], str(g.get("desc", "")), KpopUiStyle.COL_CYAN)
+		var gc: String = gid
+		b.pressed.connect(func() -> void: _sel_genre = gc; refresh())
+		gr.add_child(b)
+
+	vb.add_child(KpopUiStyle.make_label("② 锁定舞台视觉概念", 14, KpopUiStyle.COL_PINK))
+	var cr := HBoxContainer.new()
+	cr.add_theme_constant_override("separation", 10)
+	vb.add_child(cr)
+	for cid in _state.unlocked_concepts:
+		var c: Dictionary = _db.concepts_by_id.get(cid, {})
+		var is_t2: bool = (cid == _state.current_trend_id)
+		var b2 := Button.new()
+		b2.text = "%s%s" % [str(c.get("name", cid)), " 🔥风口" if is_t2 else ""]
+		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b2.custom_minimum_size = Vector2(0, 44)
+		KpopUiStyle.style_button(b2, KpopUiStyle.COL_GOLD if _sel_concept == cid else KpopUiStyle.COL_PINK, _sel_concept == cid)
+		_tooltip.bind_control(b2, str(c.get("name", "")), str(c.get("desc", "")), "", KpopUiStyle.COL_PINK)
+		var cc: String = cid
+		b2.pressed.connect(func() -> void: _sel_concept = cc; refresh())
+		cr.add_child(b2)
+
+	var hint: String = ""
+	var combo: Dictionary = _db.find_combo(_sel_genre, _sel_concept)
+	if not combo.is_empty() and _state.is_combo_discovered(str(combo.get("id", ""))):
+		hint = "★ 已点亮绝妙组合【%s】(+%d 分 & 制作期暴击率 +20%%)！" % [str(combo.get("title", "")), int(combo.get("flat_bonus", 400))]
+	if _state.last_genre_id != "" and _sel_genre == _state.last_genre_id and _sel_concept == _state.last_concept_id:
+		hint += "  ⚠ 与上季完全复读，将扣审美疲劳 (-300 分)！"
+	if hint != "":
+		vb.add_child(KpopUiStyle.make_label(hint, 13, KpopUiStyle.COL_GOLD))
+
+	vb.add_child(KpopUiStyle.make_label("③ 指定主打歌 C 位（站 C 权重 ×1.5，本人信任 +5）", 14, KpopUiStyle.COL_GOLD))
+	var mr := HBoxContainer.new()
+	mr.add_theme_constant_override("separation", 12)
+	vb.add_child(mr)
+	for i in range(_state.members.size()):
+		var mb: Dictionary = _state.members[i]
+		var mb_b := Button.new()
+		mb_b.text = "%s（疲劳 %d）" % [str(mb.get("name", "")), int(mb.get("fatigue", 10))]
+		mb_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mb_b.custom_minimum_size = Vector2(0, 42)
+		KpopUiStyle.style_button(mb_b, KpopUiStyle.COL_GOLD if _sel_center == i else KpopUiStyle.COL_SUB, _sel_center == i)
+		_tooltip.bind_control(mb_b, str(mb.get("name", "")), "💃 Stage %d  ·  ✨ Charm %d  ·  个人疲劳 %d" % [int(mb.get("stage", 0)), int(mb.get("charm", 0)), int(mb.get("fatigue", 10))], str(mb.get("trait_desc", "")), KpopUiStyle.COL_GOLD)
+		var ic: int = i
+		mb_b.pressed.connect(func() -> void: _sel_center = ic; refresh())
+		mr.add_child(mb_b)
+
+	var go := Button.new()
+	go.text = "📀  确认立项 · 开启 3 天新歌制作冲刺！（去练习室/弘大往新歌灌分）"
+	go.custom_minimum_size = Vector2(0, 50)
+	go.add_theme_font_size_override("font_size", 16)
+	KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, true, 14)
+	go.pressed.connect(func() -> void:
+		_tooltip.hide_hint()
+		KpopPrepRules.start_song_project(_db, _state, _sel_genre, _sel_concept, _sel_center)
+		state_changed.emit("")
+	)
+	vb.add_child(go)
+
+
 func _build_act1() -> void:
 	var cb: Dictionary = _state.comeback
 	if not bool(cb.get("launched", false)):
 		_add_backstage_banner()
+		_add_bars_panel("本季新歌已完成制作（制作期攒分 + 团队底盘），核验后点击登台！")
+		var spj: Dictionary = _state.song_project
+		var cname: String = str(_state.members[clampi(int(cb.get("center_idx", 0)), 0, _state.members.size() - 1)].get("name", ""))
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel())
 		_body_box.add_child(p)
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 10)
 		p.add_child(vb)
-
-		vb.add_child(KpopUiStyle.make_label("① 锁定本季主打曲风", 14, KpopUiStyle.COL_CYAN))
-		var gr := HBoxContainer.new()
-		gr.add_theme_constant_override("separation", 10)
-		vb.add_child(gr)
-		for gid in _state.unlocked_genres:
-			var g: Dictionary = _db.genres_by_id.get(gid, {})
-			var is_t: bool = (gid == _state.current_trend_id)
-			var b := Button.new()
-			b.text = "%s%s" % [str(g.get("name", gid)), " 🔥风口" if is_t else ""]
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.custom_minimum_size = Vector2(0, 44)
-			KpopUiStyle.style_button(b, KpopUiStyle.COL_GOLD if _sel_genre == gid else KpopUiStyle.COL_CYAN, _sel_genre == gid)
-			_tooltip.bind_control(b, str(g.get("name", "")), "音乐 +%d · 舞台 +%d · 宣发 +%d" % [int(g.get("music_bonus", 0)), int(g.get("stage_bonus", 0)), int(g.get("promo_bonus", 0))], str(g.get("desc", "")), KpopUiStyle.COL_CYAN)
-			var gc: String = gid
-			b.pressed.connect(func() -> void: _sel_genre = gc; refresh())
-			gr.add_child(b)
-
-		vb.add_child(KpopUiStyle.make_label("② 锁定舞台视觉概念", 14, KpopUiStyle.COL_PINK))
-		var cr := HBoxContainer.new()
-		cr.add_theme_constant_override("separation", 10)
-		vb.add_child(cr)
-		for cid in _state.unlocked_concepts:
-			var c: Dictionary = _db.concepts_by_id.get(cid, {})
-			var is_t2: bool = (cid == _state.current_trend_id)
-			var b2 := Button.new()
-			b2.text = "%s%s" % [str(c.get("name", cid)), " 🔥风口" if is_t2 else ""]
-			b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b2.custom_minimum_size = Vector2(0, 44)
-			KpopUiStyle.style_button(b2, KpopUiStyle.COL_GOLD if _sel_concept == cid else KpopUiStyle.COL_PINK, _sel_concept == cid)
-			_tooltip.bind_control(b2, str(c.get("name", "")), str(c.get("desc", "")), "", KpopUiStyle.COL_PINK)
-			var cc: String = cid
-			b2.pressed.connect(func() -> void: _sel_concept = cc; refresh())
-			cr.add_child(b2)
-
-		var hint: String = ""
-		var combo: Dictionary = _db.find_combo(_sel_genre, _sel_concept)
-		if not combo.is_empty() and _state.is_combo_discovered(str(combo.get("id", ""))):
-			hint = "★ 已点亮绝妙组合【%s】(+%d 分)！" % [str(combo.get("title", "")), int(combo.get("flat_bonus", 400))]
-		if _state.last_genre_id != "" and _sel_genre == _state.last_genre_id and _sel_concept == _state.last_concept_id:
-			hint += "  ⚠ 与上季完全复读，将扣审美疲劳 (-300 分)！"
-		if hint != "":
-			vb.add_child(KpopUiStyle.make_label(hint, 13, KpopUiStyle.COL_GOLD))
-
-		vb.add_child(KpopUiStyle.make_label("③ 指定初舞台 Ending Fairy C位（站 C 权重 ×1.5，本人信任 +5）", 14, KpopUiStyle.COL_GOLD))
-		var mr := HBoxContainer.new()
-		mr.add_theme_constant_override("separation", 12)
-		vb.add_child(mr)
-		for i in range(_state.members.size()):
-			var mb: Dictionary = _state.members[i]
-			var mb_b := Button.new()
-			mb_b.text = "%s（疲劳 %d）" % [str(mb.get("name", "")), int(mb.get("fatigue", 10))]
-			mb_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			mb_b.custom_minimum_size = Vector2(0, 42)
-			KpopUiStyle.style_button(mb_b, KpopUiStyle.COL_GOLD if _sel_center == i else KpopUiStyle.COL_SUB, _sel_center == i)
-			_tooltip.bind_control(mb_b, str(mb.get("name", "")), "💃 Stage %d  ·  ✨ Charm %d  ·  个人疲劳 %d" % [int(mb.get("stage", 0)), int(mb.get("charm", 0)), int(mb.get("fatigue", 10))], str(mb.get("trait_desc", "")), KpopUiStyle.COL_GOLD)
-			var ic: int = i
-			mb_b.pressed.connect(func() -> void: _sel_center = ic; refresh())
-			mr.add_child(mb_b)
-
+		vb.add_child(KpopUiStyle.make_label(
+			"📀 本季主打曲：【%s × %s】  |  Ending Fairy C位：%s  |  制作期共打磨 %d 次" % [
+				str(spj.get("genre_name", "")), str(spj.get("concept_name", "")), cname, int(spj.get("sessions", 0))
+			], 14, KpopUiStyle.COL_GOLD, true
+		))
 		var go := Button.new()
-		go.text = "📺  ON AIR · 登台开唱！（揭晓绝妙组合与首周战报）"
+		go.text = "📺  ON AIR · 登台开唱！（带着攒好的新歌引爆初舞台！）"
 		go.custom_minimum_size = Vector2(0, 50)
 		go.add_theme_font_size_override("font_size", 16)
 		KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, true, 14)
 		go.pressed.connect(func() -> void:
 			_tooltip.hide_hint()
-			var cut: Dictionary = KpopComebackRules.launch_act1_stage(_db, _state, _sel_genre, _sel_concept, _sel_center)
+			var cut: Dictionary = KpopComebackRules.launch_act1_stage(_db, _state)
 			stage_cutscene_requested.emit(cut)
 		)
 		vb.add_child(go)
@@ -412,7 +444,7 @@ func _build_season_end() -> void:
 		erow.add_child(ebtn)
 
 	var next_s := Button.new()
-	next_s.text = "开启 Q%d 下一季筹备 ➔" % (_state.season + 1)
+	next_s.text = "进入 Q%d 空白期休整（2 天 · 可随时找朴大叔扩建换车） ➔" % (_state.season + 1)
 	next_s.custom_minimum_size = Vector2(0, 48)
 	KpopUiStyle.style_button(next_s, KpopUiStyle.COL_GOLD, true, 12)
 	next_s.pressed.connect(func() -> void:

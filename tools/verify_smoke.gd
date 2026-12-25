@@ -49,8 +49,9 @@ func _run() -> void:
 	main._render_phase()
 	await get_tree().process_frame
 	var hub: KpopStudioHub = main._active_screen as KpopStudioHub
-	if hub == null or hub.current_room != "office" or hub.size.y < 550.0 or hub.dock_bar.global_position.y < 500.0:
-		fails.append("KpopStudioHub v0.3 layout/default room check failed! size=%s dock.y=%.1f" % [
+	if hub == null or hub.current_room != "office" or hub.room_stage.get_actor_count() != 0 or hub.size.y < 550.0 or hub.dock_bar.global_position.y < 500.0:
+		fails.append("Office Workbench layout / zero-actor check failed! actors=%d size=%s dock.y=%.1f" % [
+			hub.room_stage.get_actor_count() if hub != null else -1,
 			str(hub.size) if hub != null else "null",
 			hub.dock_bar.global_position.y if (hub != null and hub.dock_bar != null) else -1.0
 		])
@@ -67,6 +68,9 @@ func _run() -> void:
 	hub.room_stage.toggle_debug_draw()
 	hub.room_stage.reset_camera(true)
 	hub.modals.open_member_profile(db, st, 3)
+	hub.modals.close_modal()
+	hub.switch_room("city")
+	hub.modals.open_property_office(db, st)
 	hub.modals.close_modal()
 	hub.switch_room("office")
 
@@ -115,22 +119,35 @@ func _run() -> void:
 	if st.ap_recovered_this_turn != 1:
 		fails.append("BBQ +1 AP/turn hard cap violated")
 
-	# 5. 完整 Q1 -> Q4 闭环（含 D-DAY 回归仪式 -> 后台待机室 -> 性格底线扣信任 -> 季末扩建底栏联动 -> Q4 结局）
+	# 5. 完整 Q1 -> Q4 闭环（2天空白期 -> 立项页 -> 3天开罗式灌分制作期 -> D-DAY仪式 -> 后台 -> 安可 -> 下季空白期）
 	for s_idx in range(4):
-		while st.phase == "prep":
+		# A. 2天空白期养人
+		while st.phase == "prep" and st.prep_stage == "offseason":
 			if st.ap >= 1 and not st.phone_bubbles.is_empty():
 				KpopPrepRules.do_phone_bubble(db, st, 0)
+			KpopPrepRules.end_prep_turn(db, st)
+		main._render_phase()
+		if st.phase != "project_setup":
+			fails.append("Q%d offseason failed to enter project_setup!" % (s_idx + 1))
+			break
+		# B. 立项并进入 3 天开罗式制作期，验证往新歌存钱罐灌分
+		KpopPrepRules.start_song_project(db, st, st.unlocked_genres[0], st.unlocked_concepts[0], 0)
+		main._render_phase()
+		var before_m: int = int(st.song_project.get("music", 0))
+		var prod_res: Dictionary = KpopPrepRules.do_practice_station(db, st, "vocal")
+		if not bool(prod_res.get("ok", false)) or int(st.song_project.get("music", 0)) <= before_m:
+			fails.append("Q%d production vocal session did not pour music points into song_project!" % (s_idx + 1))
+		while st.phase == "prep" and st.prep_stage == "production":
 			KpopPrepRules.end_prep_turn(db, st)
 		main._render_phase()
 		if st.phase != "ceremony" or not (main._active_screen is KpopCeremonyOverlay):
 			fails.append("Q%d failed to enter D-DAY ceremony phase!" % (s_idx + 1))
 			break
-		# 仪式放行进入打歌后台待机室 (act1)
 		st.phase = "act1"
 		main._render_phase()
 		if s_idx == 2 and int(st.comeback.get("slots_left", 0)) != 3:
 			fails.append("Q3 did not auto-upgrade card slots to 3")
-		var live_cut: Dictionary = KpopComebackRules.launch_act1_stage(db, st, st.unlocked_genres[0], st.unlocked_concepts[0], 0)
+		var live_cut: Dictionary = KpopComebackRules.launch_act1_stage(db, st)
 		if not bool(live_cut.get("ok", false)):
 			fails.append("Act 1 launch cutscene invalid")
 		main._render_phase()
@@ -146,7 +163,6 @@ func _run() -> void:
 		KpopComebackRules.advance_comeback_act(st)
 		main._render_phase()
 		if s_idx == 0:
-			# 校验第 3 幕禁用蓄力卡 + 校验韩知夏痛恨假唱垫音性格底线扣信任 (-10)
 			st.hand.append("kpop_base:card_tease_charge")
 			if KpopComebackRules.play_strategy_card(db, st, st.hand.size() - 1) == "":
 				fails.append("Act 3 should forbid charge card!")
@@ -162,27 +178,28 @@ func _run() -> void:
 		main._render_phase()
 
 		if s_idx == 0 and st.phase == "season_end":
-			st.funds = 500000
-			if KpopComebackRules.buy_transport_upgrade(db, st) != "" or st.transport_tier != 1:
-				fails.append("Q1 end failed to buy used_van")
-			if KpopComebackRules.buy_transport_upgrade(db, st) == "" or st.transport_tier != 1:
-				fails.append("Q1 end illegally allowed jumping straight to luxury_van!")
-			if KpopComebackRules.buy_expansion(db, st, "recording_booth") != "":
-				fails.append("Q1 end failed to build 1st expansion")
-			if KpopComebackRules.buy_expansion(db, st, "dance_studio") == "" or st.expansions.size() != 1:
-				fails.append("Q1 end illegally allowed building 2 expansions in one season!")
-
-		if st.phase == "season_end":
+			# 验证进入 Q2 空白期后找朴大叔换车 & 扩建的锁档机制
 			KpopComebackRules.advance_to_next_season(db, st)
 			main._render_phase()
-			if s_idx == 0:
-				var exp_res: Dictionary = KpopPrepRules.do_expansion_room_action(st, "recording_booth")
-				if not bool(exp_res.get("ok", false)):
-					fails.append("Expansion room action failed for recording_booth")
+			st.funds = 500000
+			if KpopComebackRules.buy_transport_upgrade(db, st) != "" or st.transport_tier != 1:
+				fails.append("Q2 offseason failed to buy used_van at Uncle Park")
+			if KpopComebackRules.buy_transport_upgrade(db, st) == "" or st.transport_tier != 1:
+				fails.append("Q2 offseason illegally allowed jumping straight to luxury_van!")
+			if KpopComebackRules.buy_expansion(db, st, "recording_booth") != "":
+				fails.append("Q2 offseason failed to build 1st expansion")
+			if KpopComebackRules.buy_expansion(db, st, "dance_studio") == "" or st.expansions.size() != 1:
+				fails.append("Q2 offseason illegally allowed building 2 expansions in one season!")
+			var exp_res: Dictionary = KpopPrepRules.do_expansion_room_action(st, "recording_booth")
+			if not bool(exp_res.get("ok", false)):
+				fails.append("Expansion room action failed for recording_booth")
+		elif st.phase == "season_end":
+			KpopComebackRules.advance_to_next_season(db, st)
+			main._render_phase()
 
 	if st.phase != "ending" or str(st.final_ending.get("title", "")) == "":
 		fails.append("Q4 ending evaluation failed")
-	print("[2] Full v0.4 pure-addition Q1-Q4 loop, unified fans, individual fatigue/trust, P5 calendar, D-DAY ceremony & ending verified: %s" % str(st.final_ending.get("title", "")))
+	print("[2] Full v0.5 Off-Season + Kairosoft Production + Office Workbench Q1-Q4 loop verified: %s" % str(st.final_ending.get("title", "")))
 
 	if had_meta:
 		var mf: FileAccess = FileAccess.open(KpopRunState.META_PATH, FileAccess.WRITE)

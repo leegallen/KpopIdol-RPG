@@ -195,6 +195,14 @@ func _render_phase() -> void:
 		elif kind == "prep":
 			var hub := KpopStudioHub.new()
 			hub.action_executed.connect(_play_cutscene)
+			hub.kickoff_requested.connect(func() -> void:
+				state.phase = "project_setup"
+				_render_phase()
+			)
+			hub.state_mutated.connect(func(msg: String) -> void:
+				if msg != "": _show_toast(msg)
+				_render_phase()
+			)
 			hub.turn_ended.connect(func() -> void:
 				KpopPrepRules.end_prep_turn(db, state)
 				_render_phase()

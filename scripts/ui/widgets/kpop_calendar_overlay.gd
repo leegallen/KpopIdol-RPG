@@ -86,26 +86,26 @@ func open_calendar(db: KpopDataLoader, state: KpopRunState) -> void:
 	pvb.add_child(grid)
 
 	var m_num: int = int(cal["month"])
-	var today_idx: int = int(cal["day_offset"]) + 1  # 0=创立/上季, 1..4=D-5..D-2, 5=D-1, 6=D-DAY
+	var today_idx: int = int(cal["day_offset"])  # 0..1=空白期, 2..4=制作D-3..D-1, 5=D-DAY, 6=决胜安可
 	var defs: Array = [
-		["%d/11 周二" % m_num, "D-6", "筹备起航", "地下室集结"],
-		["%d/12 周三" % m_num, "D-5", "筹备第 1 天", "训练 · 手机邀约"],
-		["%d/13 周四" % m_num, "D-4", "热点挑战日", "手机刷限时急邀"],
-		["%d/14 周五" % m_num, "D-3", "筹备第 3 天", "冲刺课程毕业"],
-		["%d/15 周六" % m_num, "D-2", "最终备战日", "翻页即发通行证"],
-		["%d/16 周日" % m_num, "D-1", "后台待机室", "定曲风/概念/C位"],
-		["%d/17 周一" % m_num, "D-DAY", "回归初舞台!", "三幕亮牌 & 安可"]
+		["%d/10 周一" % m_num, "空白 D1", "空白休整期", "养人 · 找朴大叔扩建"],
+		["%d/11 周二" % m_num, "空白 D2", "空白休整期", "练课解锁 · 可提前立项"],
+		["%d/12 周三" % m_num, "制作 D-3", "新歌立项日", "定曲风概念 · 灌分制作"],
+		["%d/13 周四" % m_num, "制作 D-2", "制作冲刺日", "录唱编舞暴击 · 急邀"],
+		["%d/14 周五" % m_num, "制作 D-1", "最终打磨日", "翻页签发 D-DAY 通行证"],
+		["%d/15 周六" % m_num, "D-DAY", "回归初舞台!", "带成品新歌登台首秀"],
+		["%d/16 周日" % m_num, "决胜日", "一位 & 安可", "中场冲刺 · 策略卡绝杀"]
 	]
 	for i in range(defs.size()):
 		var d: Array = defs[i]
 		var is_past: bool = i < today_idx
 		var is_today: bool = i == today_idx
-		var is_show: bool = (i == 6)
+		var is_show: bool = (i >= 5)
 		var card := _CalendarDayCell.new()
 		card.setup_cell(str(d[0]), str(d[1]), str(d[2]), str(d[3]), is_past, is_today, is_show)
 		grid.add_child(card)
 
-	var rival_note: String = "本季宿敌：%s（参考目标约 %d 分）" % [str(scfg.get("rival_name", "")), int(scfg.get("target_total", 2600))]
+	var rival_note: String = "本季宿敌：%s（目标 %d 分）" % [str(scfg.get("rival_name", "")), int(scfg.get("target_total", 3200))]
 	if state.next_trend_id != "":
 		rival_note += "  ·  下季风口预告：【%s】" % db.lookup_trend_name(state.next_trend_id)
 	pvb.add_child(KpopUiStyle.make_label(rival_note, 13, Color(0.32, 0.28, 0.42)))

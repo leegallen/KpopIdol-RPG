@@ -4,6 +4,7 @@ extends Control
 ## 房间内轻盈浮窗合集：成员档案（独立疲劳/信任/底线）、办公室情报/通告/卡册/蓝图
 
 signal gig_dispatched(member_idx: int)
+signal property_changed(toast_msg: String)
 signal modal_closed
 
 var _card_holder: Control
@@ -264,8 +265,12 @@ func open_office_binder(db: KpopDataLoader, state: KpopRunState, tooltip: KpopHo
 	vb.add_child(KpopUiStyle.make_label("★ 跨周目「绝妙组合」图鉴已点亮：%d / %d" % [found_c, db.combos.size()], 13, KpopUiStyle.COL_GOLD))
 
 
-func open_office_blueprint(db: KpopDataLoader, state: KpopRunState) -> void:
-	var vb: VBoxContainer = _prepare_shell("📐 房东朴大叔 · 工作室扩建与座驾蓝图（季末施工）", KpopUiStyle.COL_GREEN, Vector2(800, 420))
+func open_property_office(db: KpopDataLoader, state: KpopRunState) -> void:
+	var can_shop: bool = state.is_offseason()
+	var vb: VBoxContainer = _prepare_shell(
+		"🔑 大楼物业与车行 · 房东朴大叔（%s）" % ("空白期 0 AP 随时办理！" if can_shop else "制作冲刺期暂不施工 · 仅阅览"),
+		KpopUiStyle.COL_GREEN, Vector2(820, 480)
+	)
 	var tcfg: Dictionary = db.get_transport_cfg(state.transport_tier)
 	var head_h := HBoxContainer.new()
 	head_h.add_theme_constant_override("separation", 14)
@@ -284,13 +289,39 @@ func open_office_blueprint(db: KpopDataLoader, state: KpopRunState) -> void:
 	lv.alignment = BoxContainer.ALIGNMENT_CENTER
 	lv.add_theme_constant_override("separation", 6)
 	head_h.add_child(lv)
-	lv.add_child(KpopUiStyle.make_label("「房租大叔给你们缓着！只要撑过季末回归，想改录音棚还是直拍厅，大叔亲自带人帮你们砸墙施工！」", 12, KpopUiStyle.COL_GOLD, true))
+	lv.add_child(KpopUiStyle.make_label("「房租大叔给你们缓着！趁着空白期手头宽裕，要换保姆车还是砸墙扩建功能间，大叔立马安排！」", 12, KpopUiStyle.COL_GOLD, true))
 	lv.add_child(KpopUiStyle.make_label(
-		"🚐 当前座驾：【%s】（每日 %d AP · 通勤补觉 -%d 疲劳）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 4)), int(tcfg.get("commute_nap_recovery", 0))],
+		"🚐 当前座驾：【%s】（每日 %d AP · 首次外出补觉 -%d 疲劳）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 4)), int(tcfg.get("commute_nap_recovery", 0))],
 		12, KpopUiStyle.COL_CYAN, true
 	))
-	lv.add_child(KpopUiStyle.make_label("🏠 扩建功能间（整局限 2 间，每季限施工 1 间；完工后自动长出专属图标到底栏！）", 12, KpopUiStyle.COL_SUB, true))
 
+	# 座驾升级直购按钮
+	var tst: Dictionary = KpopComebackRules.get_next_transport_status(db, state)
+	if bool(tst.get("maxed", false)):
+		lv.add_child(KpopUiStyle.make_label("✓ 已配备顶配星空保姆车（6 AP 满配）", 12, KpopUiStyle.COL_GREEN))
+	else:
+		var ncfg: Dictionary = tst.get("cfg", {})
+		var can_t: bool = can_shop and bool(tst.get("can_buy", false))
+		var tbtn := Button.new()
+		tbtn.text = "🚐 升级【%s】(₩%d · AP升至%d)%s" % [
+			str(ncfg.get("name", "")), int(tst.get("cost", 0)), int(ncfg.get("ap_max", 5)),
+			"" if can_t else (" — " + (str(tst.get("reason", "")) if can_shop else "仅空白期可换车"))
+		]
+		tbtn.custom_minimum_size = Vector2(0, 36)
+		tbtn.disabled = not can_t
+		KpopUiStyle.style_button(tbtn, KpopUiStyle.COL_CYAN, can_t, 10)
+		tbtn.pressed.connect(func() -> void:
+			var err: String = KpopComebackRules.buy_transport_upgrade(db, state)
+			if err == "":
+				state.ap = mini(state.get_ap_max(db), state.ap + 1)
+				property_changed.emit("🚐 已提新车【%s】！每日 AP 上限升至 %d！" % [str(ncfg.get("name", "")), state.get_ap_max(db)])
+				open_property_office(db, state)
+			else:
+				property_changed.emit(err)
+		)
+		lv.add_child(tbtn)
+
+	vb.add_child(KpopUiStyle.make_label("🏠 工作室原址扩建（整局限 %d/2 间 · 本季额度 %d/1 · 完工立刻长出底栏专属图标！）" % [state.expansions.size(), state.expansions_built_this_season], 13, KpopUiStyle.COL_PINK))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
@@ -299,18 +330,37 @@ func open_office_blueprint(db: KpopDataLoader, state: KpopRunState) -> void:
 	for ex in db.expansions:
 		var eid: String = str(ex.get("id", ""))
 		var owned: bool = state.has_expansion(eid)
+		var cost: int = int(ex.get("cost", 65000))
+		var can_b: bool = can_shop and (not owned) and (state.expansions_built_this_season < 1) and (state.expansions.size() < KpopRunState.EXPANSION_SLOT_LIMIT) and (state.funds >= cost)
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override("panel", KpopUiStyle.make_panel(
 			Color(0.12, 0.19, 0.16, 0.94) if owned else Color(0.13, 0.12, 0.22, 0.92),
-			KpopUiStyle.COL_GREEN if owned else Color(0.4, 0.38, 0.56, 0.6), 10, 10, 1
+			KpopUiStyle.COL_GREEN if owned else (KpopUiStyle.COL_PINK if can_b else Color(0.4, 0.38, 0.56, 0.6)), 10, 10, 1
 		))
 		grid.add_child(card)
 		var evb := VBoxContainer.new()
-		evb.add_theme_constant_override("separation", 3)
+		evb.add_theme_constant_override("separation", 4)
 		card.add_child(evb)
-		evb.add_child(KpopUiStyle.make_label("%s %s  ·  %s" % [str(ex.get("icon", "🏠")), str(ex.get("name", "")), "✓ 已完工" if owned else "₩%d" % int(ex.get("cost", 65000))], 13, KpopUiStyle.COL_GOLD if owned else KpopUiStyle.COL_TEXT))
+		evb.add_child(KpopUiStyle.make_label("%s %s  ·  %s" % [str(ex.get("icon", "🏠")), str(ex.get("name", "")), "✓ 已完工" if owned else "₩%d" % cost], 13, KpopUiStyle.COL_GOLD if owned else KpopUiStyle.COL_TEXT))
 		evb.add_child(KpopUiStyle.make_label(str(ex.get("desc", "")), 11, KpopUiStyle.COL_SUB, true))
+		if not owned:
+			var bbtn := Button.new()
+			bbtn.text = "🔨 立即施工 (₩%d)" % cost if can_b else ("仅空白期施工" if not can_shop else ("本季已施工1间" if state.expansions_built_this_season >= 1 else ("槽位已满" if state.expansions.size() >= 2 else "资金不足")))
+			bbtn.custom_minimum_size = Vector2(0, 28)
+			bbtn.disabled = not can_b
+			KpopUiStyle.style_button(bbtn, KpopUiStyle.COL_PINK, can_b, 8)
+			var ec: String = eid
+			var en: String = str(ex.get("name", ""))
+			bbtn.pressed.connect(func() -> void:
+				var err2: String = KpopComebackRules.buy_expansion(db, state, ec)
+				if err2 == "":
+					property_changed.emit("🏠 【%s】扩建完工！底栏已新增专属入口！" % en)
+					open_property_office(db, state)
+				else:
+					property_changed.emit(err2)
+			)
+			evb.add_child(bbtn)
 
 
 func _make_meter_row(lbl_txt: String, val: int, max_v: int, col: Color) -> VBoxContainer:

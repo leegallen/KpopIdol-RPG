@@ -1,7 +1,7 @@
 class_name KpopPrepRules
 extends RefCounted
 
-## KpopIdol-RPG 筹备期规则（整五整十直觉数值 · 统一粉丝指标 · 3档个人疲劳/信任）
+## KpopIdol-RPG 空白期(2天养人/经营) + 制作期(3天开罗式灌分做新歌) 规则引擎
 
 static func start_new_run(db: KpopDataLoader, state: KpopRunState, group_name: String, ascension_lvl: int = 0) -> void:
 	state.load_meta()
@@ -9,7 +9,8 @@ static func start_new_run(db: KpopDataLoader, state: KpopRunState, group_name: S
 	state.ascension = clampi(ascension_lvl, 0, 10)
 	state.season = 1
 	state.phase = "prep"
-	state.prep_days_left = 5
+	state.prep_stage = "offseason"
+	state.prep_days_left = 2
 	state.funds = 15000
 	state.fans = 1000
 	state.controversy = 0
@@ -22,6 +23,7 @@ static func start_new_run(db: KpopDataLoader, state: KpopRunState, group_name: S
 	state.npc_ranks.clear()
 	state.hand.clear()
 	state.season_history.clear()
+	state.song_project.clear()
 	state.comeback.clear()
 	state.final_ending.clear()
 	state.last_genre_id = ""
@@ -29,7 +31,7 @@ static func start_new_run(db: KpopDataLoader, state: KpopRunState, group_name: S
 	state.last_npc_bubble_id = ""
 	state.mina_anxiety = false
 	state.b_poach_active = false
-	state.recent_event_banner = "地下室办公室与练习室就绪，距离 Q1 出道回归还有 5 天！"
+	state.recent_event_banner = "Q1 空白期开启（2 天）：先练基本功、接商演或找朴大叔筹备，准备就绪随时立项出道曲！"
 
 	state.members.clear()
 	for mb in db.members:
@@ -76,7 +78,6 @@ static func add_member_fatigue(state: KpopRunState, m: Dictionary, delta: int) -
 	m["fatigue"] = nf
 	var mid: String = str(m.get("id", ""))
 	if mid == "kpop_base:m3_visual":
-		# 疲劳统一 3 档：0~69 绿正常 / 70~99 黄疲惫（宫崎南焦虑线，金羁绊后放宽至 90）/ 100 红过劳
 		var lim: int = 90 if state.is_member_awakened(mid) else 70
 		if nf >= lim and not state.mina_anxiety:
 			state.mina_anxiety = true
@@ -106,6 +107,151 @@ static func grant_card(state: KpopRunState, card_id: String) -> bool:
 	return true
 
 
+static func start_song_project(db: KpopDataLoader, state: KpopRunState, genre_id: String, concept_id: String, center_idx: int) -> Dictionary:
+	# 开罗式立项：选曲风×概念+C位 -> 初始化「本季新歌存钱罐」-> 进入 3 天制作冲刺期！
+	var g: Dictionary = db.genres_by_id.get(genre_id, {})
+	var c: Dictionary = db.concepts_by_id.get(concept_id, {})
+	var c_idx: int = clampi(center_idx, 0, state.members.size() - 1)
+	for i in range(state.members.size()):
+		var m: Dictionary = state.members[i]
+		if i == c_idx:
+			m["solo_pop"] = int(m.get("solo_pop", 25)) + 12
+			add_member_trust(m, 5)
+		elif not bool(m.get("is_player", false)):
+			add_member_trust(m, -5)
+
+	state.controversy = clampi(state.controversy + int(g.get("controversy_add", 0)) + int(c.get("controversy_add", 0)), 0, 100)
+	add_all_fatigue(state, int(c.get("fatigue_delta", 0)))
+
+	var combo: Dictionary = db.find_combo(genre_id, concept_id)
+	var is_new_combo: bool = false
+	if not combo.is_empty():
+		is_new_combo = state.mark_combo_discovered(str(combo.get("id", "")))
+
+	var ts: Dictionary = state.get_team_stats(c_idx)
+	var init_music: int = int(g.get("music_bonus", 200)) + (200 if state.has_expansion("recording_booth") else 0)
+	if int(g.get("require_combo_penalty", 0)) > 0 and combo.is_empty():
+		init_music = maxi(0, init_music - int(g.get("require_combo_penalty", 200)))
+	var init_stage: int = int(g.get("stage_bonus", 0)) + int(c.get("stage_bonus", 100)) + (200 if state.has_expansion("dance_studio") else 0)
+	if int(c.get("stage_req", 0)) > 0 and float(ts["team_stage"]) >= float(c.get("stage_req", 65)):
+		init_stage += int(c.get("stage_req_bonus", 300))
+	var init_promo: int = int(g.get("promo_bonus", 0)) + int(c.get("promo_bonus", 0))
+	if not combo.is_empty():
+		var eop: String = str(combo.get("extra_op", ""))
+		var ev: int = int(combo.get("extra_val", 0))
+		match eop:
+			"add_music", "encore_relax": init_music += ev
+			"add_stage": init_stage += ev
+			"add_promo": init_promo += ev
+			"add_all": init_music += ev; init_stage += ev; init_promo += ev
+
+	var trend_hit: bool = (state.current_trend_id != "" and (genre_id == state.current_trend_id or concept_id == state.current_trend_id))
+	var fatigue_hit: bool = (state.last_genre_id != "" and genre_id == state.last_genre_id and concept_id == state.last_concept_id)
+
+	state.song_project = {
+		"genre_id": genre_id, "concept_id": concept_id, "center_idx": c_idx,
+		"genre_name": str(g.get("name", "")), "concept_name": str(c.get("name", "")),
+		"music": init_music, "stage": init_stage, "promo": init_promo,
+		"combo": combo, "trend_hit": trend_hit, "fatigue_hit": fatigue_hit,
+		"sessions": 0
+	}
+	state.phase = "prep"
+	state.prep_stage = "production"
+	state.prep_days_left = 3
+	state.ap = state.get_ap_max(db)
+	state.ap_recovered_this_turn = 0
+	state.commute_nap_used_today = false
+	refresh_phone_bubbles(db, state)
+
+	var banner_parts: Array[String] = ["📀 新专立项成功【%s × %s】！进入 3 天制作冲刺（D-3）" % [str(g.get("name", "")), str(c.get("name", ""))]]
+	if not combo.is_empty():
+		banner_parts.append("★ 绝妙组合【%s】+%d%s" % [str(combo.get("title", "")), int(combo.get("flat_bonus", 400)), "(新)" if is_new_combo else ""])
+	if trend_hit: banner_parts.append("🔥 踩中风口 +300")
+	if fatigue_hit: banner_parts.append("⚠ 复读 -300")
+	state.recent_event_banner = "  |  ".join(banner_parts)
+	return state.song_project
+
+
+static func _roll_crit(state: KpopRunState, bonus_member_id: String) -> bool:
+	var chance: float = 0.25
+	if not (state.song_project.get("combo", {}) as Dictionary).is_empty():
+		chance += 0.20
+	if bonus_member_id != "" and state.is_member_awakened(bonus_member_id):
+		chance += 0.15
+	return randf() < chance
+
+
+static func do_practice_station(db: KpopDataLoader, state: KpopRunState, station_key: String) -> Dictionary:
+	# 练习室 4 处设施按阶段自动切换：空白期 = 基础课养人；制作期 = 开罗式往新歌存钱罐灌分！
+	if state.is_production():
+		return _do_song_production(state, station_key)
+	return do_course(db, state, station_key)
+
+
+static func _do_song_production(state: KpopRunState, station_key: String) -> Dictionary:
+	if state.phase != "prep" or state.ap < 1:
+		return {"ok": false, "err": "今日 AP 已耗尽，请翻页推进至下一天。"}
+	state.ap -= 1
+	var sp: Dictionary = state.song_project
+	var ts: Dictionary = state.get_team_stats(int(sp.get("center_idx", 0)))
+	var crit: bool = false
+	var floats: Array[String] = []
+	var unlock_b: String = ""
+	var title_s: String = ""
+	var sub_s: String = ""
+	var emoji_s: String = "♪"
+
+	match station_key:
+		"vocal":
+			var pts: int = int(round(float(ts["team_vocal"]) * 3.0)) + (50 if state.has_expansion("recording_booth") else 0)
+			crit = _roll_crit(state, "kpop_base:m1_vocal")
+			if crit: pts += 100
+			sp["music"] = int(sp.get("music", 0)) + pts
+			for m in state.members: m["vocal"] = mini(100, int(m.get("vocal", 45)) + 2)
+			title_s = "棚内录唱制作"; sub_s = "反复打磨主打副歌和声，新歌音乐质感飙升！"; emoji_s = "♪"
+			floats = ["新歌 🎵 音乐 +%d" % pts, "全团 Vocal +2", "全员疲劳 +10"]
+			if crit: unlock_b = "★ 灵光一闪暴击！棚内录唱额外 +100 音乐分！"
+		"stage":
+			var pts2: int = int(round(float(ts["team_stage"]) * 3.0)) + (50 if state.has_expansion("dance_studio") else 0)
+			crit = _roll_crit(state, "kpop_base:m2_dancer")
+			if crit: pts2 += 100
+			sp["stage"] = int(sp.get("stage", 0)) + pts2
+			for m in state.members: m["stage"] = mini(100, int(m.get("stage", 45)) + 2)
+			title_s = "主打编舞抠拍"; sub_s = "逐帧校准队形与 Killing Part，舞台张力拉满！"; emoji_s = "✦"
+			floats = ["新歌 🔥 舞台 +%d" % pts2, "全团 Stage +2", "全员疲劳 +10"]
+			if crit: unlock_b = "★ 刀群舞大成功暴击！编舞额外 +100 舞台分！"
+		"charm":
+			var pts3: int = int(round(float(ts["team_charm"]) * 3.0)) + (50 if state.has_expansion("styling_room") else 0)
+			crit = _roll_crit(state, "kpop_base:m3_visual")
+			if crit: pts3 += 100
+			sp["promo"] = int(sp.get("promo", 0)) + pts3
+			state.fans += 400
+			for m in state.members: m["charm"] = mini(100, int(m.get("charm", 45)) + 2)
+			title_s = "预告片与定妆拍摄"; sub_s = "概念预告图一发，粉丝瞬间炸锅转发！"; emoji_s = "✧"
+			floats = ["新歌 📣 宣发 +%d" % pts3, "粉丝 +400", "全员疲劳 +10"]
+			if crit: unlock_b = "★ 出圈神图暴击！预告拍摄额外 +100 宣发分！"
+		_:
+			var each_p: int = int(round((float(ts["team_vocal"]) + float(ts["team_stage"]) + float(ts["team_charm"])) / 3.0))
+			crit = _roll_crit(state, "")
+			if crit: each_p += 40
+			sp["music"] = int(sp.get("music", 0)) + each_p
+			sp["stage"] = int(sp.get("stage", 0)) + each_p
+			sp["promo"] = int(sp.get("promo", 0)) + each_p
+			for m in state.members: m["charm"] = mini(100, int(m.get("charm", 45)) + 2)
+			title_s = "全案视觉打磨"; sub_s = "围绕概念统一音舞视听细节，三项全线提升！"; emoji_s = "★"
+			floats = ["新歌 三项各 +%d" % each_p, "全员疲劳 +10"]
+			if crit: unlock_b = "★ 概念神来之笔暴击！三项各额外 +40 分！"
+
+	sp["sessions"] = int(sp.get("sessions", 0)) + 1
+	add_all_fatigue(state, 10)
+	return {
+		"ok": true, "scene_kind": "course_" + station_key,
+		"bg_key": "practice", "use_commute": false,
+		"title": title_s, "subtitle": sub_s, "emoji": emoji_s,
+		"member_indices": [0, 1, 2, 3], "floats": floats, "unlock_banner": unlock_b
+	}
+
+
 static func refresh_phone_bubbles(db: KpopDataLoader, state: KpopRunState) -> void:
 	state.phone_bubbles.clear()
 	var chosen_tm: Dictionary = {}
@@ -117,12 +263,9 @@ static func refresh_phone_bubbles(db: KpopDataLoader, state: KpopRunState) -> vo
 	if chosen_tm.is_empty():
 		var low_t: int = 999
 		for m in state.members:
-			if bool(m.get("is_player", false)):
-				continue
+			if bool(m.get("is_player", false)): continue
 			var tv: int = int(m.get("trust", 65))
-			if tv < low_t:
-				low_t = tv
-				chosen_tm = m
+			if tv < low_t: low_t = tv; chosen_tm = m
 		is_urgent = (low_t <= 30)
 	if not chosen_tm.is_empty():
 		var tmid: String = str(chosen_tm.get("id", ""))
@@ -146,16 +289,13 @@ static func refresh_phone_bubbles(db: KpopDataLoader, state: KpopRunState) -> vo
 
 	var avail_npcs: Array[Dictionary] = []
 	for npc in db.npcs:
-		if str(npc.get("category", "industry")) != "industry":
-			continue
-		if int(npc.get("min_transport", 0)) <= state.transport_tier:
-			avail_npcs.append(npc)
+		if str(npc.get("category", "industry")) != "industry": continue
+		if int(npc.get("min_transport", 0)) <= state.transport_tier: avail_npcs.append(npc)
 	if not avail_npcs.is_empty():
 		var picked_npc: Dictionary = avail_npcs[0]
 		for cand in avail_npcs:
 			if str(cand.get("id", "")) != state.last_npc_bubble_id:
-				picked_npc = cand
-				break
+				picked_npc = cand; break
 		var nid: String = str(picked_npc.get("id", ""))
 		state.last_npc_bubble_id = nid
 		var drops: Array = picked_npc.get("drop_cards", [])
@@ -194,7 +334,7 @@ static func do_course(db: KpopDataLoader, state: KpopRunState, course_key: Strin
 		return {"ok": false, "err": "今日 AP 已耗尽，请翻页进入下一天。"}
 	state.ap -= 1
 	var old_prog: int = int(state.course_progress.get(course_key, 0))
-	var new_prog: int = old_prog + 25
+	var new_prog: int = old_prog + 50  # 空白期 2 节即毕业解锁新曲风/概念，节奏紧凑！
 	var spec_attr: String = course_key if course_key != "concept" else "charm"
 	var extra_fac: int = 0
 	if course_key == "vocal" and state.has_expansion("recording_booth"): extra_fac = 2
@@ -203,7 +343,6 @@ static func do_course(db: KpopDataLoader, state: KpopRunState, course_key: Strin
 
 	var max_gain: int = 0
 	for m in state.members:
-		# 整洁直观：全团 +5，特长成员 +7，对应扩建 +2；红动摇或过劳减半
 		var g_int: int = (7 if str(m.get("specialty", "")) == spec_attr else 5) + extra_fac
 		if int(m.get("trust", 65)) <= 30 or int(m.get("fatigue", 10)) >= 100:
 			g_int = maxi(2, int(g_int / 2))
@@ -219,10 +358,10 @@ static func do_course(db: KpopDataLoader, state: KpopRunState, course_key: Strin
 	state.course_progress[course_key] = new_prog
 
 	var titles: Dictionary = {
-		"vocal": ["声乐唱作课", "麦架与电子琴旁打磨高音与和声…", "♪"],
-		"stage": ["刀群舞舞台课", "踩着节拍校准每一帧齐舞动作…", "✦"],
-		"charm": ["魅力网感课", "环形补光灯下打磨镜头表情管理…", "✧"],
-		"concept": ["概念美学课", "软木板前碰撞出独特舞台视觉…", "★"]
+		"vocal": ["声乐基本功课", "麦架与电子琴旁打磨气息与高音…", "♪"],
+		"stage": ["刀群舞基本功课", "踩着节拍强化齐舞与体能…", "✦"],
+		"charm": ["魅力镜头课", "环形补光灯下练习眼神与表情管理…", "✧"],
+		"concept": ["概念美学课", "灵感板前拓宽团队视觉风格…", "★"]
 	}
 	var td: Array = titles.get(course_key, ["训练课", "正在认真练习…", "♪"])
 	return {
@@ -231,7 +370,7 @@ static func do_course(db: KpopDataLoader, state: KpopRunState, course_key: Strin
 		"title": str(td[0]), "subtitle": str(td[1]), "emoji": str(td[2]),
 		"member_indices": [0, 1, 2, 3],
 		"floats": ["全团 %s +%d" % [spec_attr.capitalize(), max_gain], "全员疲劳 +10"],
-		"progress_label": "%s进度" % str(td[0]),
+		"progress_label": "%s解锁进度" % str(td[0]),
 		"progress_from": old_prog, "progress_to": display_to,
 		"unlock_banner": unlock_banner
 	}
@@ -259,22 +398,23 @@ static func do_short_video(state: KpopRunState) -> Dictionary:
 		return {"ok": false, "err": "今日 AP 不足。"}
 	state.ap -= 1
 	var st: Dictionary = state.get_team_stats(0)
-	var fan_gain: int = 1200
-	var unlock_b: String = ""
-	if float(st.get("team_charm", 50.0)) >= 60.0:
-		fan_gain += 400
-		unlock_b = "🔥 魅力达标（≥60）短视频上热门！额外粉丝 +400"
-	if state.has_expansion("dance_studio"):
-		fan_gain += 300
+	var fan_gain: int = 1200 + (400 if float(st.get("team_charm", 50.0)) >= 60.0 else 0) + (300 if state.has_expansion("dance_studio") else 0)
 	state.fans += fan_gain
 	add_all_fatigue(state, 10)
+	var fl: Array[String] = ["粉丝 +%d" % fan_gain, "全员疲劳 +10"]
+	var t_str: String = "弘大街头 · 短视频营业"
+	var unlock_b: String = ""
+	if state.is_production():
+		var p_add: int = 150 + (100 if float(st.get("team_charm", 50.0)) >= 60.0 else 0)
+		state.song_project["promo"] = int(state.song_project.get("promo", 0)) + p_add
+		fl.insert(0, "新歌 📣 宣发 +%d" % p_add)
+		t_str = "弘大街头 · 新歌 Challenge 预热"
+		unlock_b = "🔥 新歌预热舞刷屏！新歌宣发直接 +%d" % p_add
 	return {
 		"ok": true, "scene_kind": "short_video",
 		"bg_key": "hongdae_street", "use_commute": true,
-		"title": "弘大街头 · 短视频营业", "subtitle": "REC ● 竖屏运镜拉满，粉丝数蹭蹭上涨！",
-		"emoji": "♥", "member_indices": [0, 2, 3],
-		"floats": ["粉丝 +%d（打歌 +%d 分）" % [fan_gain, int(fan_gain / 10)], "全员疲劳 +10"],
-		"unlock_banner": unlock_b
+		"title": t_str, "subtitle": "REC ● 竖屏运镜拉满，弹幕和粉丝数一起飙升！",
+		"emoji": "♥", "member_indices": [0, 2, 3], "floats": fl, "unlock_banner": unlock_b
 	}
 
 
@@ -287,10 +427,8 @@ static func do_commercial_gig(state: KpopRunState, member_idx: int) -> Dictionar
 	var mid: String = str(m.get("id", ""))
 	var cur_fat: int = int(m.get("fatigue", 10))
 	var pay: int = 50000 + int(m.get("charm", 45)) * 500
-	if mid == "kpop_base:m3_visual" and cur_fat < 70 and not state.mina_anxiety:
-		pay += 20000
-	if state.has_expansion("styling_room"):
-		pay += 20000
+	if mid == "kpop_base:m3_visual" and cur_fat < 70 and not state.mina_anxiety: pay += 20000
+	if state.has_expansion("styling_room"): pay += 20000
 	state.funds += pay
 	state.fans += 600
 	m["solo_pop"] = int(m.get("solo_pop", 25)) + 15
@@ -311,10 +449,8 @@ static func do_commercial_gig(state: KpopRunState, member_idx: int) -> Dictionar
 
 
 static func do_bbq_rest(state: KpopRunState) -> Dictionary:
-	if state.phase != "prep" or state.ap < 1:
-		return {"ok": false, "err": "今日 AP 不足。"}
-	if state.funds < 15000:
-		return {"ok": false, "err": "资金不足 ₩15,000，暂时请不起烤肉。"}
+	if state.phase != "prep" or state.ap < 1: return {"ok": false, "err": "今日 AP 不足。"}
+	if state.funds < 15000: return {"ok": false, "err": "资金不足 ₩15,000，暂时请不起烤肉。"}
 	state.ap -= 1
 	state.funds -= 15000
 	var trust_add: int = 15 if state.has_expansion("lounge_bar") else 10
@@ -323,45 +459,30 @@ static func do_bbq_rest(state: KpopRunState) -> Dictionary:
 		add_member_trust(m, trust_add)
 	var unlock_b: String = ""
 	if state.ap_recovered_this_turn < 1:
-		state.ap += 1
-		state.ap_recovered_this_turn += 1
+		state.ap += 1; state.ap_recovered_this_turn += 1
 		unlock_b = "✨ 全员吃饱精力回满！本回合额外 +1 AP"
 	return {
-		"ok": true, "scene_kind": "bbq",
-		"bg_key": "bbq_shop", "use_commute": true, "npc_id": "kpop_base:npc_bbq_owner",
-		"title": "弘大深夜烤肉团建 · 顺伊姨母招待", "subtitle": "炭火滋滋作响，顺伊姨母又多送了两盘五花肉，四个人碰杯约定冲上大舞台！",
+		"ok": true, "scene_kind": "bbq", "bg_key": "bbq_shop", "use_commute": true, "npc_id": "kpop_base:npc_bbq_owner",
+		"title": "弘大深夜烤肉团建 · 顺伊姨母招待", "subtitle": "炭火滋滋作响，顺伊姨母多送了两盘五花肉，四个人碰杯加油！",
 		"emoji": "★", "member_indices": [0, 1, 2, 3],
-		"floats": ["全员疲劳 -30", "全员信任 +%d" % trust_add, "资金 -₩15,000"],
-		"unlock_banner": unlock_b
+		"floats": ["全员疲劳 -30", "全员信任 +%d" % trust_add, "资金 -₩15,000"], "unlock_banner": unlock_b
 	}
 
 
 static func do_cafe_relax(state: KpopRunState) -> Dictionary:
-	if state.phase != "prep" or state.ap < 1:
-		return {"ok": false, "err": "今日 AP 不足。"}
-	if state.funds < 6000:
-		return {"ok": false, "err": "资金不足 ₩6,000。"}
-	state.ap -= 1
-	state.funds -= 6000
-	for m in state.members:
-		add_member_fatigue(state, m, -20)
-		add_member_trust(m, 5)
-	var st: Dictionary = state.get_team_stats(0)
-	var low_m: Dictionary = state.get_member_by_id(str(st.get("min_vocal_id", "")))
-	var v_note: String = ""
+	if state.phase != "prep" or state.ap < 1: return {"ok": false, "err": "今日 AP 不足。"}
+	if state.funds < 6000: return {"ok": false, "err": "资金不足 ₩6,000。"}
+	state.ap -= 1; state.funds -= 6000
+	for m in state.members: add_member_fatigue(state, m, -20); add_member_trust(m, 5)
+	var low_m: Dictionary = state.get_member_by_id(str(state.get_team_stats(0).get("min_vocal_id", "")))
+	var fl: Array[String] = ["全员疲劳 -20", "全员信任 +5", "资金 -₩6,000"]
 	if not low_m.is_empty():
 		low_m["vocal"] = mini(100, int(low_m.get("vocal", 40)) + 4)
-		v_note = "%s Vocal +4" % str(low_m.get("name", ""))
-	var fl: Array[String] = ["全员疲劳 -20", "全员信任 +5", "资金 -₩6,000"]
-	if v_note != "":
-		fl.append(v_note)
+		fl.append("%s Vocal +4" % str(low_m.get("name", "")))
 	return {
-		"ok": true, "scene_kind": "cafe",
-		"bg_key": "hongdae_street", "use_commute": true, "npc_id": "kpop_base:npc_cafe_barista",
-		"title": "弘大手冲咖啡馆 · 陆哥护嗓特调",
-		"subtitle": "爵士黑胶轻轻转动，一杯温热蜂蜜手冲让绷紧的嗓子和心情瞬间舒缓下来。",
-		"emoji": "☕", "member_indices": [0, 1, 2, 3],
-		"floats": fl, "unlock_banner": ""
+		"ok": true, "scene_kind": "cafe", "bg_key": "hongdae_street", "use_commute": true, "npc_id": "kpop_base:npc_cafe_barista",
+		"title": "弘大手冲咖啡馆 · 陆哥护嗓特调", "subtitle": "爵士黑胶轻轻转动，一杯温热蜂蜜手冲让嗓子和心情瞬间舒缓。",
+		"emoji": "☕", "member_indices": [0, 1, 2, 3], "floats": fl, "unlock_banner": ""
 	}
 
 
@@ -376,76 +497,69 @@ static func apply_commute_nap(db: KpopDataLoader, state: KpopRunState) -> Dictio
 
 
 static func do_expansion_room_action(state: KpopRunState, exp_id: String) -> Dictionary:
-	if not state.has_expansion(exp_id):
-		return {"ok": false, "err": "尚未扩建该功能间。"}
-	if state.phase != "prep" or state.ap < 1:
-		return {"ok": false, "err": "今日 AP 不足。"}
+	if not state.has_expansion(exp_id): return {"ok": false, "err": "尚未扩建该功能间。"}
+	if state.phase != "prep" or state.ap < 1: return {"ok": false, "err": "今日 AP 不足。"}
 	state.ap -= 1
+	var prod: bool = state.is_production()
+	var ts: Dictionary = state.get_team_stats(int(state.song_project.get("center_idx", 0)))
 	match exp_id:
 		"lounge_bar":
-			for m in state.members:
-				add_member_fatigue(state, m, -30)
-				add_member_trust(m, 5)
-			return {"ok": true, "scene_kind": "bbq", "title": "休息解压吧 · 手冲冰美式时光", "subtitle": "舒缓音乐配免费冰美式，全团瞬间满血复活！", "emoji": "☕", "member_indices": [0, 1, 2, 3], "floats": ["全员疲劳 -30", "全员信任 +5"], "unlock_banner": ""}
+			for m in state.members: add_member_fatigue(state, m, -30); add_member_trust(m, 5)
+			return {"ok": true, "scene_kind": "bbq", "title": "休息解压吧 · 手冲冰美式时光", "subtitle": "免费冰美式配舒缓音乐，全团满血复活！", "emoji": "☕", "member_indices": [0, 1, 2, 3], "floats": ["全员疲劳 -30", "全员信任 +5"], "unlock_banner": ""}
 		"recording_booth":
-			for m in state.members:
-				m["vocal"] = mini(100, int(m.get("vocal", 45)) + 8)
-				add_member_fatigue(state, m, 10)
-			return {"ok": true, "scene_kind": "course_vocal", "title": "隔音录音棚 · 专业录唱精修", "subtitle": "顶级电容麦精抠每一句副歌，唱功突飞猛进！", "emoji": "♪", "member_indices": [0, 1, 2, 3], "floats": ["全团 Vocal +8", "全员疲劳 +10"], "unlock_banner": ""}
+			add_all_fatigue(state, 10)
+			if prod:
+				var pts: int = int(round(float(ts["team_vocal"]) * 4.0)) + 80
+				state.song_project["music"] = int(state.song_project.get("music", 0)) + pts
+				return {"ok": true, "scene_kind": "course_vocal", "title": "隔音录音棚 · 母带精修", "subtitle": "顶级电容麦直接拉满主打歌人声质感！", "emoji": "♪", "member_indices": [0, 1, 2, 3], "floats": ["新歌 🎵 音乐 +%d" % pts, "全员疲劳 +10"], "unlock_banner": ""}
+			for m in state.members: m["vocal"] = mini(100, int(m.get("vocal", 45)) + 8)
+			return {"ok": true, "scene_kind": "course_vocal", "title": "隔音录音棚 · 专业声乐精修", "subtitle": "空白期集中抠唱功，全团 Vocal 突飞猛进！", "emoji": "♪", "member_indices": [0, 1, 2, 3], "floats": ["全团 Vocal +8", "全员疲劳 +10"], "unlock_banner": ""}
 		"dance_studio":
-			for m in state.members:
-				m["stage"] = mini(100, int(m.get("stage", 45)) + 8)
-				add_member_fatigue(state, m, 10)
+			add_all_fatigue(state, 10)
+			if prod:
+				var pts2: int = int(round(float(ts["team_stage"]) * 4.0)) + 80
+				state.song_project["stage"] = int(state.song_project.get("stage", 0)) + pts2; state.fans += 600
+				return {"ok": true, "scene_kind": "course_stage", "title": "镜面直拍厅 · 4K 编舞彩排", "subtitle": "高帧率走位彩排，舞台完成度暴涨！", "emoji": "✦", "member_indices": [0, 1, 2, 3], "floats": ["新歌 🔥 舞台 +%d" % pts2, "粉丝 +600"], "unlock_banner": ""}
+			for m in state.members: m["stage"] = mini(100, int(m.get("stage", 45)) + 8)
 			state.fans += 800
-			return {"ok": true, "scene_kind": "course_stage", "title": "镜面直拍厅 · 4K 练习室版直拍", "subtitle": "高帧率走位直拍瞬间刷爆海外饭圈！", "emoji": "✦", "member_indices": [0, 1, 2, 3], "floats": ["全团 Stage +8", "粉丝 +800"], "unlock_banner": ""}
+			return {"ok": true, "scene_kind": "course_stage", "title": "镜面直拍厅 · 练习室直拍", "subtitle": "空白期放出练习室版直拍，实力和人气双收！", "emoji": "✦", "member_indices": [0, 1, 2, 3], "floats": ["全团 Stage +8", "粉丝 +800"], "unlock_banner": ""}
 		"styling_room":
-			for m in state.members:
-				m["charm"] = mini(100, int(m.get("charm", 45)) + 8)
-				add_member_fatigue(state, m, 10)
+			add_all_fatigue(state, 10)
+			if prod:
+				var pts3: int = int(round(float(ts["team_charm"]) * 4.0)) + 80
+				state.song_project["promo"] = int(state.song_project.get("promo", 0)) + pts3; state.fans += 800
+				return {"ok": true, "scene_kind": "course_charm", "title": "独立妆造间 · 回归海报大片", "subtitle": "高定概念海报释出，新歌宣发热度爆棚！", "emoji": "✧", "member_indices": [0, 1, 2, 3], "floats": ["新歌 📣 宣发 +%d" % pts3, "粉丝 +800"], "unlock_banner": ""}
+			for m in state.members: m["charm"] = mini(100, int(m.get("charm", 45)) + 8)
 			state.fans += 1000
-			return {"ok": true, "scene_kind": "course_charm", "title": "独立妆造间 · 回归概念定妆照", "subtitle": "全新首尔潮牌定妆花絮放出，粉丝疯狂转发存图！", "emoji": "✧", "member_indices": [0, 1, 2, 3], "floats": ["全团 Charm +8", "粉丝 +1,000"], "unlock_banner": ""}
+			return {"ok": true, "scene_kind": "course_charm", "title": "独立妆造间 · 日常画报拍摄", "subtitle": "全新首尔潮牌定妆花絮放出，粉丝疯狂存图！", "emoji": "✧", "member_indices": [0, 1, 2, 3], "floats": ["全团 Charm +8", "粉丝 +1,000"], "unlock_banner": ""}
 	return {"ok": false, "err": "未知功能间。"}
 
 
 static func do_phone_bubble(db: KpopDataLoader, state: KpopRunState, bubble_idx: int) -> Dictionary:
-	if state.phase != "prep" or bubble_idx < 0 or bubble_idx >= state.phone_bubbles.size():
-		return {"ok": false, "err": "该条消息已过期。"}
+	if state.phase != "prep" or bubble_idx < 0 or bubble_idx >= state.phone_bubbles.size(): return {"ok": false, "err": "该条消息已过期。"}
 	var b: Dictionary = state.phone_bubbles[bubble_idx]
-	var cost: int = int(b.get("ap_cost", 1))
-	if state.ap < cost:
-		return {"ok": false, "err": "今日 AP 不足。"}
-	state.ap -= cost
+	if state.ap < int(b.get("ap_cost", 1)): return {"ok": false, "err": "今日 AP 不足。"}
+	state.ap -= int(b.get("ap_cost", 1))
 	var kind: String = str(b.get("kind", ""))
-	var floats: Array[String] = []
-	var unlock_b: String = ""
-	var m_idxs: Array[int] = [0]
+	var floats: Array[String] = []; var unlock_b: String = ""; var m_idxs: Array[int] = [0]
 	var sub: String = "短暂的相处让彼此的信任更进一步。"
 
 	if kind == "teammate":
 		var tid: String = str(b.get("target_id", ""))
 		for idx in range(state.members.size()):
-			if str(state.members[idx].get("id", "")) == tid:
-				m_idxs = [0, idx]
+			if str(state.members[idx].get("id", "")) == tid: m_idxs = [0, idx]
 		var tm: Dictionary = state.get_member_by_id(tid)
 		if not tm.is_empty():
 			var was_aw: bool = state.is_member_awakened(tid)
-			add_member_trust(tm, 15)
-			add_member_fatigue(state, tm, -25)
+			add_member_trust(tm, 15); add_member_fatigue(state, tm, -25)
 			floats = ["%s 信任 +15" % str(tm.get("name", "")), "%s 疲劳 -25" % str(tm.get("name", ""))]
 			if tid == "kpop_base:m3_visual" and state.mina_anxiety:
-				state.mina_anxiety = false
-				sub = "微弱屏幕光下并肩打了一晚游戏，她终于重新展露微笑。"
-				unlock_b = "✨ 【舞台镜头焦虑】已完全解除！"
+				state.mina_anxiety = false; sub = "并肩打了一晚游戏，她终于重新展露微笑。"; unlock_b = "✨ 【舞台镜头焦虑】已解除！"
 			elif tid == "kpop_base:m1_vocal":
-				var st: Dictionary = state.get_team_stats(0)
-				var low_m: Dictionary = state.get_member_by_id(str(st.get("min_vocal_id", "")))
-				if not low_m.is_empty():
-					low_m["vocal"] = mini(100, int(low_m.get("vocal", 40)) + 5)
-					floats.append("%s Vocal +5" % str(low_m.get("name", "")))
+				var low_m: Dictionary = state.get_member_by_id(str(state.get_team_stats(0).get("min_vocal_id", "")))
+				if not low_m.is_empty(): low_m["vocal"] = mini(100, int(low_m.get("vocal", 40)) + 5); floats.append("%s Vocal +5" % str(low_m.get("name", "")))
 			elif tid == "kpop_base:m2_dancer":
-				tm["vocal"] = mini(100, int(tm.get("vocal", 38)) + 5)
-				state.b_poach_active = false
-				floats.append("姜世莉 Vocal +5")
+				tm["vocal"] = mini(100, int(tm.get("vocal", 38)) + 5); state.b_poach_active = false; floats.append("姜世莉 Vocal +5")
 			if not was_aw and state.is_member_awakened(tid):
 				unlock_b = "★ 金羁绊觉醒！【%s】信任 ≥80，解锁「%s」！" % [str(tm.get("name", "")), str(tm.get("awakened_name", ""))]
 	elif kind == "npc":
@@ -454,100 +568,86 @@ static func do_phone_bubble(db: KpopDataLoader, state: KpopRunState, bubble_idx:
 		state.npc_ranks[nid] = rk
 		var dcard: String = str(b.get("drop_card", ""))
 		var got_c: bool = grant_card(state, dcard)
-		var cname: String = str(db.strategy_cards_by_id.get(dcard, {}).get("name", "策略卡"))
 		floats = ["好感 Rank %d" % rk]
-		if got_c: floats.append("获得小卡【%s】" % cname)
+		if got_c: floats.append("获得小卡【%s】" % str(db.strategy_cards_by_id.get(dcard, {}).get("name", "策略卡")))
 		sub = "推杯换盏间聊透了新专筹备，顺手拿下珍贵行业小卡。"
 		if nid == "kpop_base:npc_composer" and rk == 2 and not state.unlocked_genres.has("kpop_base:genre_dark_trap"):
-			state.unlocked_genres.append("kpop_base:genre_dark_trap")
-			unlock_b = "★ 永久解锁曲风【暗黑 Trap】！"
+			state.unlocked_genres.append("kpop_base:genre_dark_trap"); unlock_b = "★ 永久解锁曲风【暗黑 Trap】！"
 		elif nid == "kpop_base:npc_composer" and rk == 3 and not state.unlocked_genres.has("kpop_base:genre_hyperpop"):
-			state.unlocked_genres.append("kpop_base:genre_hyperpop")
-			unlock_b = "★ 永久解锁曲风【电子 Hyperpop】！"
+			state.unlocked_genres.append("kpop_base:genre_hyperpop"); unlock_b = "★ 永久解锁曲风【电子 Hyperpop】！"
 		elif nid == "kpop_base:npc_editor" and rk == 2 and not state.unlocked_concepts.has("kpop_base:concept_quiet_luxury"):
-			state.unlocked_concepts.append("kpop_base:concept_quiet_luxury")
-			unlock_b = "★ 永久解锁概念【静谧高奢】！"
+			state.unlocked_concepts.append("kpop_base:concept_quiet_luxury"); unlock_b = "★ 永久解锁概念【静谧高奢】！"
 	elif kind == "flash_underdog":
-		state.fans += 1200
-		add_all_fatigue(state, 10)
-		grant_card(state, str(b.get("drop_card", "")))
-		m_idxs = [0, 1, 2, 3]
-		sub = "逆风时刻孤注一掷，入手一张翻盘底牌！"
-		floats = ["粉丝 +1,200", "入手逆风底牌卡"]
+		state.fans += 1200; add_all_fatigue(state, 10); grant_card(state, str(b.get("drop_card", "")))
+		m_idxs = [0, 1, 2, 3]; sub = "逆风时刻孤注一掷，入手一张翻盘底牌！"; floats = ["粉丝 +1,200", "入手逆风底牌卡"]
 	else:
-		state.fans += 1800
-		add_all_fatigue(state, 10)
-		m_idxs = [0, 2, 3]
-		sub = "精准踩中全网热点挑战，粉丝数暴涨！"
-		floats = ["粉丝 +1,800", "全员疲劳 +10"]
+		state.fans += 1800; add_all_fatigue(state, 10); m_idxs = [0, 2, 3]
+		sub = "精准踩中全网热点挑战，粉丝数暴涨！"; floats = ["粉丝 +1,800", "全员疲劳 +10"]
 
-	state.phone_bubbles.remove_at(bubble_idx)
-	state.phone_unread = state.phone_bubbles.size()
-	var out_bg: String = "practice"
-	var out_commute: bool = false
-	var out_npc_id: String = ""
+	state.phone_bubbles.remove_at(bubble_idx); state.phone_unread = state.phone_bubbles.size()
+	var out_bg: String = "practice"; var out_commute: bool = false; var out_npc_id: String = ""
 	if kind == "npc":
-		var nid2: String = str(b.get("target_id", ""))
-		var npc_cfg: Dictionary = db.npcs_by_id.get(nid2, {})
-		out_bg = str(npc_cfg.get("scene_bg", "hongdae_street"))
-		out_commute = true
-		out_npc_id = nid2
+		out_npc_id = str(b.get("target_id", ""))
+		out_bg = str(db.npcs_by_id.get(out_npc_id, {}).get("scene_bg", "hongdae_street")); out_commute = true
 	elif kind == "flash_underdog" or kind == "flash_gig":
-		out_bg = "hongdae_street"
-		out_commute = true
-	return {
-		"ok": true, "scene_kind": "phone_" + kind,
-		"bg_key": out_bg, "use_commute": out_commute, "npc_id": out_npc_id,
-		"title": "赴约 · " + str(b.get("sender", "")),
-		"subtitle": sub, "emoji": "✦", "member_indices": m_idxs,
-		"floats": floats, "unlock_banner": unlock_b
-	}
+		out_bg = "hongdae_street"; out_commute = true
+	return {"ok": true, "scene_kind": "phone_" + kind, "bg_key": out_bg, "use_commute": out_commute, "npc_id": out_npc_id,
+		"title": "赴约 · " + str(b.get("sender", "")), "subtitle": sub, "emoji": "✦", "member_indices": m_idxs, "floats": floats, "unlock_banner": unlock_b}
 
 
 static func end_prep_turn(db: KpopDataLoader, state: KpopRunState) -> String:
-	if state.phase != "prep":
-		return ""
+	if state.phase != "prep": return ""
 	var banner: String = ""
 	if state.has_solo_imbalance():
 		state.controversy = mini(100, state.controversy + 10)
 		for m in state.members:
-			if not bool(m.get("is_player", false)):
-				add_member_trust(m, -5)
+			if not bool(m.get("is_player", false)): add_member_trust(m, -5)
 		banner = "⚠ 毒唯互撕热帖：单人人气失衡，其他队友信任 -5、争议 +10！"
 
 	var next_ap_pen: int = 0
 	for m in state.members:
 		if int(m.get("fatigue", 0)) >= 100:
-			m["fatigue"] = 70
-			next_ap_pen = 1
+			m["fatigue"] = 70; next_ap_pen = 1
 			banner = "⚠ %s 过劳休息（疲劳回 70），明日行程受阻 (-1 AP)。" % str(m.get("name", ""))
 		if not bool(m.get("is_player", false)) and int(m.get("trust", 65)) <= 30:
 			if str(m.get("id", "")) == "kpop_base:m2_dancer" and state.season >= 2:
 				state.b_poach_active = true
 				banner = "⚠ 紧急危机：姜世莉进入动摇状态（信任 ≤30），B 社发来挖角意向！"
 
-	if state.has_expansion("lounge_bar"):
-		add_all_fatigue(state, -10)
+	if state.has_expansion("lounge_bar"): add_all_fatigue(state, -10)
 
 	state.prep_days_left -= 1
-	if state.prep_days_left <= 1:
-		state.phase = "ceremony"
-		var scfg: Dictionary = db.get_season_cfg(state.season)
-		state.comeback = {
-			"act": 1, "launched": false,
-			"genre_id": state.unlocked_genres[0] if not state.unlocked_genres.is_empty() else "",
-			"concept_id": state.unlocked_concepts[0] if not state.unlocked_concepts.is_empty() else "",
-			"center_idx": 0, "slots_left": int(scfg.get("base_card_slots", 2)),
-			"slots_expanded": false, "next_act_double": false, "active_double": false,
-			"act2_bonus": 0, "act2_choice": "", "encore_shield": false, "encore_pad": 0,
-			"rival_nerf": 0, "bonus_music": 0, "bonus_stage": 0, "bonus_promo": 0,
-			"combo": {}, "trend_hit": false, "fatigue_hit": false, "cards_played": []
-		}
-		state.recent_event_banner = "★★★ D-DAY 通行证已签发！准备出征 %s 回归舞台！★★★" % str(scfg.get("code", "Q1"))
+	if state.prep_stage == "offseason":
+		if state.prep_days_left <= 0:
+			# 2 天空白期结束 -> 进入新专立项页！
+			state.phase = "project_setup"
+			state.recent_event_banner = "📀 空白期结束！请为本季回归确定主打曲风、视觉概念与 C 位！"
+		else:
+			state.ap = maxi(1, state.get_ap_max(db) - next_ap_pen)
+			state.ap_recovered_this_turn = 0; state.commute_nap_used_today = false
+			refresh_phone_bubbles(db, state)
+			state.recent_event_banner = banner if banner != "" else ("空白期第 2 天：可随时在办公室提前立项新歌！")
 	else:
-		state.ap = maxi(1, state.get_ap_max(db) - next_ap_pen)
-		state.ap_recovered_this_turn = 0
-		state.commute_nap_used_today = false
-		refresh_phone_bubbles(db, state)
-		state.recent_event_banner = banner if banner != "" else ("新的一天（距回归 %d 天），手机收到 %d 条新消息！" % [state.prep_days_left, state.phone_unread])
+		if state.prep_days_left <= 0:
+			# 3 天制作期结束 -> 带着攒好的「本季新歌」进入 D-DAY 出征仪式！
+			state.phase = "ceremony"
+			var scfg: Dictionary = db.get_season_cfg(state.season)
+			var sp: Dictionary = state.song_project
+			state.comeback = {
+				"act": 1, "launched": false,
+				"genre_id": str(sp.get("genre_id", "")), "concept_id": str(sp.get("concept_id", "")),
+				"center_idx": int(sp.get("center_idx", 0)),
+				"slots_left": int(scfg.get("base_card_slots", 2)),
+				"slots_expanded": false, "next_act_double": false, "active_double": false,
+				"act2_bonus": 0, "act2_choice": "", "encore_shield": false, "encore_pad": 0,
+				"rival_nerf": 0, "bonus_music": 0, "bonus_stage": 0, "bonus_promo": 0,
+				"combo": sp.get("combo", {}), "trend_hit": bool(sp.get("trend_hit", false)),
+				"fatigue_hit": bool(sp.get("fatigue_hit", false)), "cards_played": []
+			}
+			state.recent_event_banner = "★★★ 新专制作完成！D-DAY 通行证签发，准备出征 %s 舞台！★★★" % str(scfg.get("code", "Q1"))
+		else:
+			state.ap = maxi(1, state.get_ap_max(db) - next_ap_pen)
+			state.ap_recovered_this_turn = 0; state.commute_nap_used_today = false
+			refresh_phone_bubbles(db, state)
+			state.recent_event_banner = banner if banner != "" else ("制作冲刺 D-%d：去练习室/弘大给本季新歌继续灌分！" % state.prep_days_left)
 	return state.recent_event_banner

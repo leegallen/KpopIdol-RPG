@@ -1,7 +1,7 @@
 class_name KpopRunState
 extends RefCounted
 
-## KpopIdol-RPG 单局状态（纯加法直觉数值 · 统一粉丝指标 · 红黄绿3档个人疲劳/信任）
+## KpopIdol-RPG 单局状态（2天空白期 + 立项 + 3天开罗式灌分制作期 + 纯加法计分）
 
 const META_PATH := "user://kpop_meta_profile.json"
 const HAND_LIMIT := 6
@@ -11,22 +11,28 @@ var group_name: String = "NOVA-4"
 var ascension: int = 0
 
 var season: int = 1                # 1..4 (Q1春/Q2夏/Q3秋/Q4冬)
-var phase: String = "title"        # title | prologue | prep | ceremony | act1 | act2 | act3 | season_end | ending
-var prep_days_left: int = 5        # D-5 -> D-2 (4 个筹备日)
+# phase: title | prologue | prep | project_setup | ceremony | act1 | act2 | act3 | season_end | ending
+var phase: String = "title"
+# prep_stage: offseason (2天空白期养人/经营) | production (3天制作期给新歌灌分)
+var prep_stage: String = "offseason"
+var prep_days_left: int = 2        # 空白期 2->1；制作期 D-3->D-1 (3->1)
 var ap: int = 4
 var ap_recovered_this_turn: int = 0
 var commute_nap_used_today: bool = false
 
-# 极简公司盘面：AP / 资金 / 粉丝（合并死忠与国民）+ 争议开关
+# 极简公司盘面：AP / 资金 / 粉丝（统一粉丝指标）+ 黑红争议开关
 var funds: int = 15000
 var fans: int = 1000
-var controversy: int = 0           # >=50 进入【黑红状态】：常规曲 -300 / 暗黑曲 +400
+var controversy: int = 0           # >=50 黑红状态：常规曲 -300 / 暗黑曲 +400
 var underdog: bool = false
 var wins_count: int = 0
 
 var transport_tier: int = 0        # 0=地铁(4AP) | 1=二手保姆车(5AP) | 2=顶配保姆车(6AP)
 var expansions: Array[String] = [] # 整局限 2 间，每季最多施工 1 间
 var expansions_built_this_season: int = 0
+
+# 开罗式「本季新歌存钱罐」：立项后建立，制作期 3 天每次制作实时往里灌分
+var song_project: Dictionary = {}
 
 # 每位成员独立持有：vocal/stage/charm/solo_pop/fatigue(个人疲劳)/trust(个人信任)
 var members: Array[Dictionary] = []
@@ -99,6 +105,14 @@ func record_hall_of_fame(ending_id: String, ending_title: String, q4_score: int)
 	save_meta()
 
 
+func is_offseason() -> bool:
+	return phase == "prep" and prep_stage == "offseason"
+
+
+func is_production() -> bool:
+	return phase == "prep" and prep_stage == "production"
+
+
 func get_ap_max(db: KpopDataLoader) -> int:
 	return int(db.get_transport_cfg(transport_tier).get("ap_max", 4))
 
@@ -115,7 +129,6 @@ func get_member_by_id(mid: String) -> Dictionary:
 
 
 func is_member_awakened(mid: String) -> bool:
-	# 信任统一 3 档：<=30 红动摇 / 31~79 蓝默契 / >=80 金羁绊（直接觉醒）
 	var m: Dictionary = get_member_by_id(mid)
 	if m.is_empty():
 		return false
@@ -123,7 +136,6 @@ func is_member_awakened(mid: String) -> bool:
 
 
 func is_team_spirit_active() -> bool:
-	# 3 位队友全部金羁绊（>=80）且无单人人气失衡时自动点亮「团魂共鸣 (+400 分)」
 	if has_solo_imbalance():
 		return false
 	for m in members:
@@ -166,6 +178,7 @@ func has_solo_imbalance() -> bool:
 
 
 func get_calendar_info() -> Dictionary:
+	# 每季 7 天：Day0-1 空白期(2天) -> Day2-4 制作期(D-3..D-1) -> Day5 D-DAY 初舞台 -> Day6 决胜安可
 	var season_meta: Array = [
 		{"month": 4, "season_cn": "春", "weather": "晴"},
 		{"month": 7, "season_cn": "夏", "weather": "晴"},
@@ -175,16 +188,28 @@ func get_calendar_info() -> Dictionary:
 	var sm: Dictionary = season_meta[clampi(season - 1, 0, 3)]
 	var month_num: int = int(sm["month"])
 	var day_offset: int = 0
-	if phase == "prep":
-		day_offset = clampi(5 - prep_days_left, 0, 3)
+	var deadline_txt: String = ""
+	if phase == "prep" and prep_stage == "offseason":
+		day_offset = clampi(2 - prep_days_left, 0, 1)
+		deadline_txt = "空白期 · 余 %d 天" % prep_days_left
+	elif phase == "project_setup":
+		day_offset = 2
+		deadline_txt = "新专企划立项！"
+	elif phase == "prep" and prep_stage == "production":
+		day_offset = 2 + clampi(3 - prep_days_left, 0, 2)
+		deadline_txt = "制作冲刺 · D-%d" % prep_days_left
 	elif phase == "ceremony" or phase == "act1":
-		day_offset = 4
-	else:
 		day_offset = 5
-	var wdays: Array[String] = ["周二", "周三", "周四", "周五", "周六", "周日", "周一"]
-	var day_num: int = 12 + day_offset
-	var wd: String = wdays[clampi(1 + day_offset, 0, 6)]
-	var deadline_txt: String = "距回归 %d 天" % prep_days_left if phase == "prep" else ("D-DAY · 回归舞台！" if phase != "season_end" else "本季结算休整")
+		deadline_txt = "D-DAY · 回归舞台！"
+	elif phase == "season_end":
+		day_offset = 6
+		deadline_txt = "本季结算"
+	else:
+		day_offset = 6
+		deadline_txt = "打歌决胜！"
+	var wdays: Array[String] = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+	var day_num: int = 10 + day_offset
+	var wd: String = wdays[clampi(day_offset, 0, 6)]
 	return {
 		"season_code": "Q%d" % season,
 		"season_cn": str(sm["season_cn"]),
