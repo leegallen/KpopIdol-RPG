@@ -203,18 +203,46 @@ static func compute_score_breakdown(db: KpopDataLoader, state: KpopRunState) -> 
 static func resolve_act3_and_encore(db: KpopDataLoader, state: KpopRunState) -> Dictionary:
 	var res: Dictionary = compute_score_breakdown(db, state)
 	var player_total: int = int(res["total"])
-	var rival_total: int = int(res["rival_total"])
-	var won: bool = player_total >= rival_total
 	var scfg: Dictionary = db.get_season_cfg(state.season)
 	var cb: Dictionary = state.comeback
 	var ts: Dictionary = state.get_team_stats(int(cb.get("center_idx", 0)))
+	var asc_add: int = state.ascension * 300
+	var r_nerf: int = int(cb.get("rival_nerf", 0))
 
+	# 构造本期打歌节目完整 TOP 6 排行榜（5 组同档期活跃艺人 + 我方女团，按总分降序排列）
+	var entries: Array[Dictionary] = []
+	var headliner_score: int = int(res["rival_total"])
+	for raw in (scfg.get("chart_entries", []) as Array):
+		if not (raw is Dictionary): continue
+		var d: Dictionary = raw
+		var is_hl: bool = bool(d.get("is_headliner", false))
+		var sc_v: int = int(d.get("score", 2000)) + asc_add - (r_nerf if is_hl else 0)
+		if is_hl: headliner_score = maxi(500, sc_v)
+		entries.append({"name": str(d.get("name", "")), "score": maxi(500, sc_v), "is_player": false, "is_headliner": is_hl})
+	entries.append({"name": "★ %s（我方）" % state.group_name, "score": player_total, "is_player": true, "is_headliner": false})
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["score"]) == int(b["score"]): return bool(a["is_player"])
+		return int(a["score"]) > int(b["score"])
+	)
+
+	var player_rank: int = entries.size()
+	for i in range(entries.size()):
+		entries[i]["rank"] = i + 1
+		if bool(entries[i]["is_player"]):
+			player_rank = i + 1
+
+	var won: bool = (player_rank == 1)
+	var prize_paid: int = 0
+	var fans_gained: int = 0
 	var encore_status: String = "skipped"
-	var encore_note: String = "惜败宿敌，未触发安可（已激活「逆风翻盘」状态，下季解锁逆风底牌！）。"
-	if won:
+	var encore_note: String = ""
+
+	if player_rank == 1:
 		state.wins_count += 1; state.underdog = false
-		state.funds += int(scfg.get("prize_win", 60000))
-		state.fans += 2500 + state.season * 1000
+		prize_paid = int(scfg.get("prize_win", 65000))
+		fans_gained = 2500 + state.season * 1000
+		state.funds += prize_paid; state.fans += fans_gained
+
 		var min_req: float = float(scfg.get("encore_min_vocal", 42)) - float(cb.get("encore_pad", 0))
 		var low_count: int = 0
 		for m in state.members:
@@ -224,25 +252,47 @@ static func resolve_act3_and_encore(db: KpopDataLoader, state: KpopRunState) -> 
 		if low_count == 0 or (low_count == 1 and m1_ready):
 			var god_req: float = float(scfg.get("encore_god_vocal", 62)) - (5.0 if str((cb.get("combo", {}) as Dictionary).get("extra_op", "")) == "encore_relax" else 0.0)
 			if int(cb.get("encore_pad", 0)) == 0 and float(ts["team_vocal"]) >= god_req:
-				encore_status = "god"; state.fans += 2500; KpopPrepRules.add_member_trust(m1, 10)
-				encore_note = "★★★ 全开麦吞 CD 封神直拍！额外吸粉 +2,500，韩知夏信任 +10！"
+				encore_status = "god"; state.fans += 2500; fans_gained += 2500; KpopPrepRules.add_member_trust(m1, 10)
+				encore_note = "★★★ 夺冠全开麦吞 CD 封神直拍！额外吸粉 +2,500，韩知夏信任 +10！"
 			elif low_count == 1 and m1_ready:
-				encore_status = "saved_by_m1"; encore_note = "大主唱韩知夏触发【铁肺救场】稳稳垫音，惊险过关零车祸！"
+				encore_status = "saved_by_m1"; encore_note = "夺冠安可关键时刻，韩知夏稳稳垫音救场，惊险零车祸！"
 			else:
-				encore_status = "pass"; encore_note = "全员稳健全开麦完成一位安可，口碑持续上涨！"
+				encore_status = "pass"; encore_note = "全员稳健全开麦完成一位安可舞台，口碑持续攀升！"
 		elif bool(cb.get("encore_shield", false)):
-			encore_status = "shielded"; encore_note = "安可出现破音险情，但【一键撤热搜】瞬间压下，全身而退！"
+			encore_status = "shielded"; encore_note = "安可险些破音，但【一键撤热搜】瞬间压下舆论，全身而退！"
 		else:
 			encore_status = "crash"; state.fans = maxi(500, state.fans - 1500); state.controversy = mini(100, state.controversy + 20)
-			encore_note = "💥 全开麦安可破音车祸热搜！粉丝 -1,500，争议 +20。"
+			encore_note = "💥 一位安可破音引发热议！粉丝 -1,500，舆论争议上升。"
+	elif player_rank <= 3:
+		state.underdog = false
+		prize_paid = int(scfg.get("prize_top3", 50000))
+		fans_gained = 1800 + state.season * 600
+		state.funds += prize_paid; state.fans += fans_gained
+		encore_note = "挺进榜单第 %d 位（%s）！收获奖金 ₩%d 与 +%d 新粉！" % [
+			player_rank, "🏆 一位候补同台惜败" if player_rank == 2 else "上位圈突破", prize_paid, fans_gained
+		]
+	elif player_rank <= 6:
+		state.underdog = false
+		prize_paid = int(scfg.get("prize_top6", 38000))
+		fans_gained = 1200 + state.season * 400
+		state.funds += prize_paid; state.fans += fans_gained
+		encore_note = "稳居榜单第 %d 位（中坚上位），收获奖金 ₩%d 与 +%d 新粉！" % [player_rank, prize_paid, fans_gained]
 	else:
 		state.underdog = true
-		state.funds += int(scfg.get("prize_lose", 30000))
-		state.fans += 1500
+		prize_paid = int(scfg.get("prize_lose", 28000))
+		fans_gained = 800 + state.season * 250
+		state.funds += prize_paid; state.fans += fans_gained
+		encore_note = "本期位列 15 组榜单第 %d 位，已激活「逆风翻盘」励志热度，下季将解锁逆风底牌！" % player_rank
 
 	state.last_genre_id = str(cb.get("genre_id", ""))
 	state.last_concept_id = str(cb.get("concept_id", ""))
-	var rec: Dictionary = {"season": state.season, "code": str(scfg.get("code", "")), "won": won, "total": player_total, "rival_total": rival_total, "bars": res["bars"], "rival_bars": res["rival_bars"], "encore_status": encore_status, "encore_note": encore_note}
+	var rec: Dictionary = {
+		"season": state.season, "code": str(scfg.get("code", "")), "won": won,
+		"rank": player_rank, "chart_ranking": entries, "prize_paid": prize_paid, "fans_gained": fans_gained,
+		"total": player_total, "rival_total": headliner_score,
+		"bars": res["bars"], "rival_bars": res["rival_bars"],
+		"encore_status": encore_status, "encore_note": encore_note
+	}
 	state.season_history.append(rec)
 	cb["result"] = rec
 	state.expansions_built_this_season = 0

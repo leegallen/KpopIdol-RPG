@@ -105,7 +105,7 @@ func open_calendar(db: KpopDataLoader, state: KpopRunState) -> void:
 		card.setup_cell(str(d[0]), str(d[1]), str(d[2]), str(d[3]), is_past, is_today, is_show)
 		grid.add_child(card)
 
-	var rival_note: String = "本季同台宿敌：%s" % str(scfg.get("rival_name", ""))
+	var rival_note: String = str(scfg.get("news_headline", "本期 15 组艺人同场打歌！"))
 	if state.next_trend_id != "":
 		rival_note += "  ·  下季风口预告：【%s】" % db.lookup_trend_name(state.next_trend_id)
 	pvb.add_child(KpopUiStyle.make_label(rival_note, 13, Color(0.32, 0.28, 0.42)))

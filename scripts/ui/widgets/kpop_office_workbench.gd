@@ -38,7 +38,7 @@ func rebuild(db: KpopDataLoader, state: KpopRunState, _tooltip: KpopHoverTooltip
 	margin.add_child(grid)
 
 	grid.add_child(_build_project_card(db, state))
-	grid.add_child(_build_rival_card(db, state))
+	grid.add_child(_build_news_card(db, state))
 	grid.add_child(_build_gig_card(db, state))
 	grid.add_child(_build_binder_card(db, state))
 
@@ -134,39 +134,28 @@ func _build_project_card(db: KpopDataLoader, state: KpopRunState) -> PanelContai
 	return p
 
 
-func _build_rival_card(db: KpopDataLoader, state: KpopRunState) -> PanelContainer:
+func _build_news_card(db: KpopDataLoader, state: KpopRunState) -> PanelContainer:
 	var pair: Array = _make_card_shell(KpopUiStyle.COL_CYAN)
 	var p: PanelContainer = pair[0] as PanelContainer
 	var vb: VBoxContainer = pair[1] as VBoxContainer
 	var scfg: Dictionary = db.get_season_cfg(state.season)
 
-	vb.add_child(KpopUiStyle.make_label("📋 %s 宿敌与当季流行风口" % str(scfg.get("code", "Q1")), 16, KpopUiStyle.COL_CYAN))
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 12)
-	vb.add_child(body)
-
-	var rtex: Texture2D = db.load_asset_texture(str(scfg.get("rival_portrait", "")))
-	if rtex != null:
-		var rtr := TextureRect.new()
-		rtr.custom_minimum_size = Vector2(104, 150)
-		rtr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rtr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		rtr.texture = rtex
-		body.add_child(rtr)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 6)
-	body.add_child(info)
-	info.add_child(KpopUiStyle.make_label("%s · %s" % [str(scfg.get("rival_ace_name", "")), str(scfg.get("album_scale", ""))], 13, KpopUiStyle.COL_GOLD, true))
-	info.add_child(KpopUiStyle.make_label(str(scfg.get("rival_desc", "")), 12, KpopUiStyle.COL_TEXT, true))
-	info.add_child(KpopUiStyle.make_label(
-		"🔥 当季风口：【%s】\n⏭ 下季风向：【%s】" % [
+	vb.add_child(KpopUiStyle.make_label("📰 %s 乐坛风向与回归日程" % str(scfg.get("code", "Q1")), 16, KpopUiStyle.COL_CYAN))
+	vb.add_child(KpopUiStyle.make_label(
+		"%s  ·  发行规模：%s（15 组艺人同场打歌 · 公布 TOP 10 榜单）" % [str(scfg.get("title", "")), str(scfg.get("album_scale", ""))],
+		13, KpopUiStyle.COL_GOLD, true
+	))
+	vb.add_child(KpopUiStyle.make_label(str(scfg.get("news_headline", "")), 12, KpopUiStyle.COL_TEXT, true))
+	vb.add_child(KpopUiStyle.make_label(
+		"🔥 当季流行风口：【%s】\n⏭ 下季乐坛风向：【%s】" % [
 			db.lookup_trend_name(state.current_trend_id),
-			db.lookup_trend_name(state.next_trend_id) if state.next_trend_id != "" else "Q4 年末最终决战"
+			db.lookup_trend_name(state.next_trend_id) if state.next_trend_id != "" else "Q4 年末大赏终极对决"
 		], 12, KpopUiStyle.COL_PINK, true
 	))
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(sp)
+	vb.add_child(KpopUiStyle.make_label("📌 工作室动态：" + state.recent_event_banner, 11, KpopUiStyle.COL_SUB, true))
 	return p
 
 

@@ -192,7 +192,11 @@ func _run() -> void:
 			var m1_trust_after: int = int(st.get_member_by_id("kpop_base:m1_vocal").get("trust", 65))
 			if play_err != "" or m1_trust_after >= m1_trust_before:
 				fails.append("M1 bottom-line trust penalty on backing_track did not trigger! err=%s" % play_err)
-		KpopComebackRules.resolve_act3_and_encore(db, st)
+		var res_rec: Dictionary = KpopComebackRules.resolve_act3_and_encore(db, st)
+		var crk: Array = res_rec.get("chart_ranking", [])
+		var p_rk: int = int(res_rec.get("rank", 0))
+		if crk.size() != 15 or p_rk < 1 or p_rk > 15:
+			fails.append("Q%d chart_ranking expected 15 acts and valid rank 1..15, got size=%d rank=%d" % [s_idx + 1, crk.size(), p_rk])
 		main._render_phase()
 
 		if s_idx == 0 and st.phase == "season_end":

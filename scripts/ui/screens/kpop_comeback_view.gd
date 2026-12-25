@@ -314,17 +314,9 @@ func _add_backstage_banner() -> void:
 		av.texture = _db.load_member_chibi(m)
 		h.add_child(av)
 	var scfg: Dictionary = _db.get_season_cfg(_state.season)
-	var info := KpopUiStyle.make_label("汝矣岛电视台后台待机室  ·  即将对阵：%s" % str(scfg.get("rival_ace_name", scfg.get("rival_name", ""))), 13, KpopUiStyle.COL_GOLD, true)
+	var info := KpopUiStyle.make_label("汝矣岛电视台后台待机室  ·  %s（15 组艺人同场打歌）" % str(scfg.get("title", "")), 13, KpopUiStyle.COL_GOLD, true)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(info)
-	var rtex: Texture2D = _db.load_asset_texture(str(scfg.get("rival_portrait", "")))
-	if rtex != null:
-		var rav := TextureRect.new()
-		rav.custom_minimum_size = Vector2(58, 76)
-		rav.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rav.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		rav.texture = rtex
-		h.add_child(rav)
 
 
 func _add_stage_banner() -> void:
@@ -366,34 +358,80 @@ func _add_stage_banner() -> void:
 	var info := KpopUiStyle.make_label("   |   ".join(tags), 13, KpopUiStyle.COL_GOLD, true)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(info)
-	var scfg: Dictionary = _db.get_season_cfg(_state.season)
-	var rtex: Texture2D = _db.load_asset_texture(str(scfg.get("rival_portrait", "")))
-	if rtex != null:
-		var rav := TextureRect.new()
-		rav.custom_minimum_size = Vector2(60, 82)
-		rav.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rav.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		rav.texture = rtex
-		h.add_child(rav)
 
 
 func _build_season_end() -> void:
 	var rec: Dictionary = _state.comeback.get("result", {})
 	var won: bool = bool(rec.get("won", false))
+	var rank: int = int(rec.get("rank", 10))
+	var scfg: Dictionary = _db.get_season_cfg(_state.season)
+
 	var res_p := PanelContainer.new()
 	res_p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel(
-		Color(0.10, 0.20, 0.16, 0.96) if won else Color(0.22, 0.10, 0.14, 0.96),
-		KpopUiStyle.COL_GOLD if won else KpopUiStyle.COL_DANGER, 12, 14, 2
+		Color(0.10, 0.20, 0.16, 0.96) if rank <= 3 else Color(0.20, 0.11, 0.16, 0.96),
+		KpopUiStyle.COL_GOLD if won else (KpopUiStyle.COL_CYAN if rank <= 3 else KpopUiStyle.COL_PINK), 12, 12, 2
 	))
 	_body_box.add_child(res_p)
+	var top_h := HBoxContainer.new()
+	top_h.add_theme_constant_override("separation", 14)
+	res_p.add_child(top_h)
+
 	var rvb := VBoxContainer.new()
-	rvb.add_theme_constant_override("separation", 6)
-	res_p.add_child(rvb)
-	rvb.add_child(KpopUiStyle.make_label("%s 最终比分：%d vs 宿敌 %d  ——  %s" % [
-		str(rec.get("code", "")), int(rec.get("total", 0)), int(rec.get("rival_total", 0)),
-		"🏆 夺下一位！" if won else "⚡ 惜败（下季激活「逆风翻盘」特别卡池！）"
-	], 17, KpopUiStyle.COL_GOLD if won else KpopUiStyle.COL_PINK))
-	rvb.add_child(KpopUiStyle.make_label("安可与赛后：" + str(rec.get("encore_note", "")), 13, KpopUiStyle.COL_TEXT, true))
+	rvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rvb.add_theme_constant_override("separation", 5)
+	top_h.add_child(rvb)
+	var rank_badge: String = "🏆 夺下一位！" if won else ("🥈 一位候补同台惜败！" if rank == 2 else ("✨ 挺进上位圈！" if rank <= 3 else ("🎵 稳居中游！" if rank <= 6 else "⚡ 激活逆风翻盘热度！")))
+	rvb.add_child(KpopUiStyle.make_label(
+		"%s【%s】最终排名：第 %d 位 / 15 组（得分 %d） —— %s" % [
+			str(rec.get("code", "")), str(scfg.get("title", "")), rank, int(rec.get("total", 0)), rank_badge
+		], 16, KpopUiStyle.COL_GOLD if won else KpopUiStyle.COL_CYAN
+	))
+	rvb.add_child(KpopUiStyle.make_label(
+		"本期榜单奖励：资金 +₩%d  ·  粉丝 +%d  |  %s" % [
+			int(rec.get("prize_paid", 0)), int(rec.get("fans_gained", 0)), str(rec.get("encore_note", ""))
+		], 13, KpopUiStyle.COL_TEXT, true
+	))
+
+	# 当我方冲入前 2 名（一位候补）时，右侧亮出榜首强敌立绘呈现「一位候补最终同台」演出！
+	if rank <= 2:
+		var rtex: Texture2D = _db.load_asset_texture(str(scfg.get("rival_portrait", "")))
+		if rtex != null:
+			var rav := TextureRect.new()
+			rav.custom_minimum_size = Vector2(68, 92)
+			rav.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rav.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			rav.texture = rtex
+			top_h.add_child(rav)
+
+	# 本期打歌节目 TOP 10 排行榜（2 列紧凑 5+5；若我方在第 11~15 名则底部高亮追加）
+	var chart_p := PanelContainer.new()
+	chart_p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel(Color(0.09, 0.08, 0.17, 0.96), KpopUiStyle.COL_CYAN, 12, 12, 1))
+	_body_box.add_child(chart_p)
+	var cvb := VBoxContainer.new()
+	cvb.add_theme_constant_override("separation", 6)
+	chart_p.add_child(cvb)
+	cvb.add_child(KpopUiStyle.make_label("📊 本期打歌节目 TOP 10 排行榜（15 组艺人同场计分）", 14, KpopUiStyle.COL_GOLD))
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 4)
+	cvb.add_child(grid)
+	var ranking: Array = rec.get("chart_ranking", [])
+	var show_n: int = mini(10, ranking.size())
+	for i in range(show_n):
+		var ent: Dictionary = ranking[i]
+		var is_p: bool = bool(ent.get("is_player", false))
+		var is_hl: bool = bool(ent.get("is_headliner", false))
+		var rk_num: int = int(ent.get("rank", i + 1))
+		var medal: String = "🥇" if rk_num == 1 else ("🥈" if rk_num == 2 else ("🥉" if rk_num == 3 else "%2d." % rk_num))
+		var col: Color = KpopUiStyle.COL_GOLD if is_p else (KpopUiStyle.COL_PINK if is_hl else KpopUiStyle.COL_TEXT)
+		var l := KpopUiStyle.make_label("%s  %s  ——  %d 分" % [medal, str(ent.get("name", "")), int(ent.get("score", 0))], 12, col)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(l)
+	if rank > 10 and rank <= ranking.size():
+		var me: Dictionary = ranking[rank - 1]
+		cvb.add_child(KpopUiStyle.make_label("…… 第 %d 位：%s —— %d 分" % [rank, str(me.get("name", "")), int(me.get("score", 0))], 13, KpopUiStyle.COL_GOLD))
 
 	var up_p := PanelContainer.new()
 	up_p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel())
@@ -478,16 +516,15 @@ func _add_bars_panel(title_txt: String) -> void:
 	var bars: Dictionary = calc["bars"]
 	var extras: Array = calc.get("extras", [])
 	var r_nerf: int = int(calc.get("rival_nerf", 0))
-	var scfg: Dictionary = _db.get_season_cfg(_state.season)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel())
 	_body_box.add_child(p)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
 	p.add_child(vb)
-	vb.add_child(KpopUiStyle.make_label("%s  |  我方实时总分 %d  ·  宿敌得分：？？？ 终幕揭晓%s" % [
+	vb.add_child(KpopUiStyle.make_label("%s  |  我方实时总分 %d%s" % [
 		title_txt, int(calc["total"]),
-		"（已压制对手状态）" if r_nerf > 0 else ""
+		"（已压制榜首劲敌热度）" if r_nerf > 0 else ""
 	], 13, KpopUiStyle.COL_GOLD))
 	var defs: Array = [
 		["music", "🎵 音乐实力", 3500, KpopUiStyle.COL_CYAN],
@@ -519,7 +556,7 @@ func _add_bars_panel(title_txt: String) -> void:
 			var v: int = int((ex as Dictionary).get("val", 0))
 			parts.append("%s %s%d" % [str((ex as Dictionary).get("label", "")), "+" if v >= 0 else "", v])
 		vb.add_child(KpopUiStyle.make_label("额外加减项：" + "   |   ".join(parts), 12, KpopUiStyle.COL_GREEN, true))
-	vb.add_child(KpopUiStyle.make_label("同台对手情报（%s）：%s" % [str(scfg.get("rival_ace_name", "")), str(scfg.get("rival_desc", ""))], 11, KpopUiStyle.COL_SUB, true))
+	vb.add_child(KpopUiStyle.make_label("📺 本期 15 组艺人同场打歌，TOP 10 最终榜单与「一位候补」将于终幕现场揭晓！", 11, KpopUiStyle.COL_SUB, true))
 
 
 func _populate_hand_cards(act_num: int) -> void:
