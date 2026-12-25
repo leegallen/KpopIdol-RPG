@@ -1,0 +1,162 @@
+{
+	"members": [
+		{
+			"id": "kpop_base:m0_captain",
+			"name": "林叙允",
+			"role_cn": "队长（老板）",
+			"is_player": true,
+			"portrait": "assets/portraits/m0_captain.png",
+			"chibi": "assets/chibi/m0_captain.png",
+			"vocal": 45, "stage": 45, "charm": 45,
+			"solo_pop": 25, "fatigue": 10, "trust": 100, "fatigue_limit": 100,
+			"trait_name": "企划核心",
+			"trait_desc": "身兼队长与工作室老板，统筹排练、商业通告与回归企划。",
+			"awakened_name": "天生领航者",
+			"specialty": "all",
+			"chatter": ["把下周曲目再过一遍~", "大家今天状态不错!", "新专企划有点灵感了!"]
+		},
+		{
+			"id": "kpop_base:m1_vocal",
+			"name": "韩知夏",
+			"role_cn": "大主唱",
+			"is_player": false,
+			"portrait": "assets/portraits/m1_vocal.png",
+			"chibi": "assets/chibi/m1_vocal.png",
+			"vocal": 74, "stage": 44, "charm": 48,
+			"solo_pop": 25, "fatigue": 12, "trust": 68, "fatigue_limit": 100,
+			"trait_name": "铁肺救场",
+			"trait_desc": "安可可替 1 名低 Vocal 队友垫音；性格底线：痛恨假唱垫音与黑红炒作（触碰大幅扣信任）。",
+			"awakened_name": "CD 吞噬者",
+			"specialty": "vocal",
+			"chatter": ["换气点练熟啦!", "高音再稳一点~", "真唱才对得起舞台!"]
+		},
+		{
+			"id": "kpop_base:m2_dancer",
+			"name": "姜世莉",
+			"role_cn": "主舞 / Rap",
+			"is_player": false,
+			"portrait": "assets/portraits/m2_dancer.png",
+			"chibi": "assets/chibi/m2_dancer.png",
+			"vocal": 38, "stage": 75, "charm": 52,
+			"solo_pop": 25, "fatigue": 14, "trust": 65, "fatigue_limit": 100,
+			"trait_name": "刀群舞引擎",
+			"trait_desc": "全团 Stage 训练 +20%；Vocal 38 是安可隐患；性格底线：渴望舞台机会，长期冷落易动摇。",
+			"awakened_name": "舞台绝对统治",
+			"specialty": "stage",
+			"chatter": ["这拍齐舞超稳!", "再来一遍副歌走位!", "想尽快站上大舞台!"]
+		},
+		{
+			"id": "kpop_base:m3_visual",
+			"name": "宫崎南",
+			"role_cn": "门面（黑天鹅）",
+			"is_player": false,
+			"portrait": "assets/portraits/m3_visual.png",
+			"chibi": "assets/chibi/m3_visual.png",
+			"vocal": 46, "stage": 62, "charm": 78,
+			"solo_pop": 25, "fatigue": 12, "trust": 66, "fatigue_limit": 75,
+			"trait_name": "静谧黑天鹅",
+			"trait_desc": "自身疲劳 <65 时站 C / 外务收益 +35%；性格底线：抗压阈值 75（过劳率先触发【舞台镜头焦虑】）。",
+			"awakened_name": "破茧黑天鹅",
+			"specialty": "charm",
+			"chatter": ["在沙发歇一会儿~", "镜头感好像自然多了…", "今晚一起打游戏吗?"]
+		}
+	],
+	"npcs": [
+		{
+			"id": "kpop_base:npc_composer",
+			"name": "鬼才作曲人 · 闵PD",
+			"title": "弘大地下工作室",
+			"category": "industry",
+			"portrait": "assets/npcs/portraits/npc_composer.png",
+			"chibi": "assets/npcs/chibi/npc_composer.png",
+			"scene_bg": "office",
+			"min_transport": 0,
+			"drop_cards": ["kpop_base:card_tease_charge", "kpop_base:card_chart_reverse"],
+			"unlock_desc": "Rank 2 解锁【暗黑 Trap】曲风；Rank 3 解锁【电子 Hyperpop】。"
+		},
+		{
+			"id": "kpop_base:npc_fansite",
+			"name": "四季站姐 · 糖霜",
+			"title": "出道首站应援大吧",
+			"category": "industry",
+			"portrait": "assets/npcs/portraits/npc_fansite.png",
+			"chibi": "assets/npcs/chibi/npc_fansite.png",
+			"scene_bg": "hongdae_street",
+			"min_transport": 0,
+			"drop_cards": ["kpop_base:card_preorder_pc", "kpop_base:card_fansign_love", "kpop_base:card_fandom_vote"],
+			"unlock_desc": "提升第 2 幕加开签售实体催氪效率（每级 +8%）。"
+		},
+		{
+			"id": "kpop_base:npc_tv_pd",
+			"name": "三大台 PD · 崔局长",
+			"title": "汝矣岛电视台大楼",
+			"category": "industry",
+			"portrait": "assets/npcs/portraits/npc_tv_pd.png",
+			"chibi": "assets/npcs/chibi/npc_tv_pd.png",
+			"scene_bg": "broadcast_hall",
+			"min_transport": 1,
+			"drop_cards": ["kpop_base:card_fancam_cam", "kpop_base:card_variety_clip", "kpop_base:card_backing_track"],
+			"unlock_desc": "每级永久提供 +105 放送分底盘（Rank 5 共 +525）。"
+		},
+		{
+			"id": "kpop_base:npc_paparazzi",
+			"name": "D 社狗仔 · K 线人",
+			"title": "江南深夜情报网",
+			"category": "industry",
+			"portrait": "assets/npcs/portraits/npc_paparazzi.png",
+			"chibi": "assets/npcs/chibi/npc_paparazzi.png",
+			"scene_bg": "hongdae_street",
+			"min_transport": 1,
+			"drop_cards": ["kpop_base:card_clear_search", "kpop_base:card_dark_hype"],
+			"unlock_desc": "预警危机、掉落撤热搜救火牌，逆风期可获取宿敌黑料。"
+		},
+		{
+			"id": "kpop_base:npc_editor",
+			"name": "时尚主编 · 维维安",
+			"title": "清潭洞时尚总部",
+			"category": "industry",
+			"portrait": "assets/npcs/portraits/npc_editor.png",
+			"chibi": "assets/npcs/chibi/npc_editor.png",
+			"scene_bg": "cheongdam_lounge",
+			"min_transport": 2,
+			"drop_cards": ["kpop_base:card_splash_ad", "kpop_base:card_preorder_pc"],
+			"unlock_desc": "Rank 2 解锁【静谧高奢/芭蕾】概念卡，显著提升外务收益。"
+		},
+		{
+			"id": "kpop_base:npc_landlord",
+			"name": "大楼房东 · 朴大叔",
+			"title": "弘大地下工作室房东",
+			"category": "life",
+			"portrait": "assets/npcs/portraits/npc_landlord.png",
+			"chibi": "assets/npcs/chibi/npc_landlord.png",
+			"scene_bg": "office",
+			"min_transport": 0,
+			"drop_cards": [],
+			"unlock_desc": "刀子嘴豆腐心的老房东，负责审批工作室原址扩建施工。"
+		},
+		{
+			"id": "kpop_base:npc_bbq_owner",
+			"name": "烤肉店老板娘 · 顺伊姨母",
+			"title": "弘大深夜烤肉店",
+			"category": "life",
+			"portrait": "assets/npcs/portraits/npc_bbq_owner.png",
+			"chibi": "assets/npcs/chibi/npc_bbq_owner.png",
+			"scene_bg": "bbq_shop",
+			"min_transport": 0,
+			"drop_cards": [],
+			"unlock_desc": "弘大深夜团建灵魂据点，烤五花肉帮全团大幅消疲劳、涨信任并回 1 AP。"
+		},
+		{
+			"id": "kpop_base:npc_cafe_barista",
+			"name": "咖啡店老板 · 陆哥",
+			"title": "弘大深夜手冲咖啡馆",
+			"category": "life",
+			"portrait": "assets/npcs/portraits/npc_cafe_barista.png",
+			"chibi": "assets/npcs/chibi/npc_cafe_barista.png",
+			"scene_bg": "hongdae_street",
+			"min_transport": 0,
+			"drop_cards": [],
+			"unlock_desc": "低成本护嗓特调与静心小憩，精准补短板唱功并缓解全员疲劳。"
+		}
+	]
+}

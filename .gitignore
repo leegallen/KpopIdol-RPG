@@ -1,0 +1,15 @@
+# Godot 4.x local cache
+.godot/
+*.translation
+export_presets.cfg
+
+# Large locally-cached ONNX cutout weights (>100MB; auto-downloaded by tools/cutout_anime.py on demand)
+tools/models/
+
+# Python / OS / Editor scratch
+__pycache__/
+*.pyc
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+{
+	"schema_version": 1,
+	"id": "kpop_base",
+	"name": "K-Pop 女团演艺人生 RPG 官方核心包 (MVP)",
+	"author": "Stardom3-Next Team",
+	"version": "0.1.0",
+	"description": "纯声明式 K-Pop 女团 RPG 核心数据包：4 人固定团档案、6x6 曲风概念卡、9 隐藏绝妙组合、15 张消耗策略卡、三大社宿敌与 11 结局配置。",
+	"load_order": 100,
+	"dependencies": []
+}

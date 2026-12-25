@@ -1,0 +1,94 @@
+{
+	"combos": [
+		{
+			"id": "kpop_base:combo_first_love",
+			"genre_id": "kpop_base:genre_fresh_pop",
+			"concept_id": "kpop_base:concept_campus",
+			"title": "初恋夏日校歌",
+			"coef_bonus": 0.28,
+			"extra_op": "add_broadcast",
+			"extra_val": 150,
+			"desc": "绝妙组合！国民初恋感拉满，放送底盘额外 +150。"
+		},
+		{
+			"id": "kpop_base:combo_y2k_fresh",
+			"genre_id": "kpop_base:genre_fresh_pop",
+			"concept_id": "kpop_base:concept_y2k",
+			"title": "千禧元气风暴",
+			"coef_bonus": 0.28,
+			"extra_op": "add_hype",
+			"extra_val": 1,
+			"desc": "绝妙组合！千禧清新席卷全网，话题势头 +1。"
+		},
+		{
+			"id": "kpop_base:combo_seoul_queen",
+			"genre_id": "kpop_base:genre_girl_crush",
+			"concept_id": "kpop_base:concept_urban_chic",
+			"title": "首尔暗夜女王",
+			"coef_bonus": 0.28,
+			"extra_op": "mul_sns",
+			"extra_val": 1.15,
+			"desc": "绝妙组合！飒爽舞台统治油管，SNS/MV 额外 ×1.15。"
+		},
+		{
+			"id": "kpop_base:combo_metal_core",
+			"genre_id": "kpop_base:genre_girl_crush",
+			"concept_id": "kpop_base:concept_cyber",
+			"title": "金属核铁味觉醒",
+			"coef_bonus": 0.28,
+			"extra_op": "add_sns",
+			"extra_val": 240,
+			"desc": "绝妙组合！赛博铁味引爆海外直拍，SNS 额外 +240。"
+		},
+		{
+			"id": "kpop_base:combo_retro_disco",
+			"genre_id": "kpop_base:genre_synth_pop",
+			"concept_id": "kpop_base:concept_y2k",
+			"title": "复古迪斯科神曲",
+			"coef_bonus": 0.28,
+			"extra_op": "add_digital",
+			"extra_val": 200,
+			"desc": "绝妙组合！洗脑复古旋律横扫榜单，音源额外 +200。"
+		},
+		{
+			"id": "kpop_base:combo_velvet_swan",
+			"genre_id": "kpop_base:genre_synth_pop",
+			"concept_id": "kpop_base:concept_quiet_luxury",
+			"title": "丝绒优雅黑天鹅",
+			"coef_bonus": 0.28,
+			"extra_op": "add_physical",
+			"extra_val": 220,
+			"desc": "绝妙组合！高奢丝绒美学质感爆棚，实体销量 +220。"
+		},
+		{
+			"id": "kpop_base:combo_winter_cd",
+			"genre_id": "kpop_base:genre_rnb_ballad",
+			"concept_id": "kpop_base:concept_quiet_luxury",
+			"title": "冬日吞 CD 神专",
+			"coef_bonus": 0.28,
+			"extra_op": "encore_relax",
+			"extra_val": 5,
+			"desc": "绝妙组合！声乐质感封神，安可封神线降低 5 点、音源 +180。"
+		},
+		{
+			"id": "kpop_base:combo_dark_empress",
+			"genre_id": "kpop_base:genre_dark_trap",
+			"concept_id": "kpop_base:concept_dark_fairy",
+			"title": "暗黑疯批女帝",
+			"coef_bonus": 0.28,
+			"extra_op": "mul_physical",
+			"extra_val": 1.25,
+			"desc": "绝妙组合！死忠粉疯狂买单，实体销量 ×1.25。"
+		},
+		{
+			"id": "kpop_base:combo_next_gen",
+			"genre_id": "kpop_base:genre_hyperpop",
+			"concept_id": "kpop_base:concept_cyber",
+			"title": "次世代概念神",
+			"coef_bonus": 0.30,
+			"extra_op": "add_all",
+			"extra_val": 120,
+			"desc": "终极绝妙组合！次世代前卫概念震动乐坛，五维全部额外 +120。"
+		}
+	]
+}

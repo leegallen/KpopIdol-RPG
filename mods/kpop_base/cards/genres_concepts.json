@@ -1,0 +1,143 @@
+{
+	"genres": [
+		{
+			"id": "kpop_base:genre_fresh_pop",
+			"name": "清纯活力 Pop",
+			"tier": 1,
+			"base_coef": 1.02,
+			"starter": true,
+			"unlock_source": "starter",
+			"bias": {"digital": 1.05, "sns": 1.0, "physical": 1.0, "broadcast": 1.12},
+			"controversy_add": 0,
+			"desc": "均衡国民起步曲风，放送与路人容错高。"
+		},
+		{
+			"id": "kpop_base:genre_girl_crush",
+			"name": "Girl Crush 舞曲",
+			"tier": 1,
+			"base_coef": 1.05,
+			"starter": true,
+			"unlock_source": "starter",
+			"bias": {"digital": 0.95, "sns": 1.22, "physical": 1.05, "broadcast": 0.98},
+			"controversy_add": 0,
+			"desc": "强攻第 1 幕 SNS/MV 爆发与舞台气场。"
+		},
+		{
+			"id": "kpop_base:genre_synth_pop",
+			"name": "复古 Synth-Pop",
+			"tier": 2,
+			"base_coef": 1.18,
+			"starter": false,
+			"unlock_source": "course_charm",
+			"bias": {"digital": 1.16, "sns": 1.12, "physical": 1.02, "broadcast": 1.05},
+			"controversy_add": 0,
+			"desc": "魅力/网感课毕业解锁：音源与结尾妖精直拍双优。"
+		},
+		{
+			"id": "kpop_base:genre_rnb_ballad",
+			"name": "抒情 R&B Ballad",
+			"tier": 2,
+			"base_coef": 1.22,
+			"starter": false,
+			"unlock_source": "course_vocal",
+			"bias": {"digital": 1.28, "sns": 0.88, "physical": 1.05, "broadcast": 1.04},
+			"controversy_add": 0,
+			"desc": "声乐唱作课毕业解锁：音源王牌，专治 A 社声乐王朝。"
+		},
+		{
+			"id": "kpop_base:genre_dark_trap",
+			"name": "暗黑 Trap / Hip-Hop",
+			"tier": 2,
+			"base_coef": 1.24,
+			"starter": false,
+			"unlock_source": "course_stage_or_composer2",
+			"bias": {"digital": 0.92, "sns": 1.18, "physical": 1.24, "broadcast": 0.92},
+			"controversy_add": 8,
+			"desc": "舞台课毕业或作曲人 Rank 2 解锁：实体与海外 MV 核弹，争议 +8。"
+		},
+		{
+			"id": "kpop_base:genre_hyperpop",
+			"name": "电子 Hyperpop",
+			"tier": 3,
+			"base_coef": 1.32,
+			"starter": false,
+			"unlock_source": "composer3",
+			"bias": {"digital": 1.15, "sns": 1.25, "physical": 1.18, "broadcast": 1.05},
+			"controversy_add": 4,
+			"require_combo_for_digital": true,
+			"desc": "鬼才作曲人 Rank 3 解锁：超高上限王牌，但未撞绝妙组合时音源 ×0.90。"
+		}
+	],
+	"concepts": [
+		{
+			"id": "kpop_base:concept_campus",
+			"name": "青春校园 / 邻家",
+			"starter": true,
+			"unlock_source": "starter",
+			"stress_delta": -6,
+			"controversy_add": 0,
+			"fandom_mult": 1.0,
+			"center_bonus_role": "all",
+			"desc": "零门槛稳健概念，筹备与打歌更轻松（压力 -6）。"
+		},
+		{
+			"id": "kpop_base:concept_urban_chic",
+			"name": "都市飒爽 / 酷妹",
+			"starter": true,
+			"unlock_source": "starter",
+			"stress_delta": 0,
+			"controversy_add": 0,
+			"fandom_mult": 1.05,
+			"center_bonus_role": "stage",
+			"desc": "队长或主舞站 C 位时，舞台与 SNS 收益额外 +10%。"
+		},
+		{
+			"id": "kpop_base:concept_y2k",
+			"name": "Y2K 千禧复古",
+			"starter": false,
+			"unlock_source": "course_charm",
+			"stress_delta": 0,
+			"controversy_add": 0,
+			"fandom_mult": 1.05,
+			"hype_bonus": 1,
+			"center_bonus_role": "charm",
+			"desc": "魅力课毕业解锁：极易引爆短视频，回归自带话题势头 +1。"
+		},
+		{
+			"id": "kpop_base:concept_dark_fairy",
+			"name": "暗黑童话 / 恶女",
+			"starter": false,
+			"unlock_source": "course_concept",
+			"stress_delta": 4,
+			"controversy_add": 12,
+			"fandom_mult": 1.25,
+			"center_bonus_role": "all",
+			"desc": "概念课毕业解锁：死忠转化 +25%，自带争议 +12（暗黑流纯赚）。"
+		},
+		{
+			"id": "kpop_base:concept_quiet_luxury",
+			"name": "静谧高奢 / 芭蕾优雅",
+			"starter": false,
+			"unlock_source": "editor2_or_course_concept",
+			"stress_delta": -4,
+			"controversy_add": 0,
+			"fandom_mult": 1.15,
+			"physical_bonus": 1.15,
+			"center_bonus_role": "charm",
+			"desc": "高奢主编 Rank 2 或高阶概念解锁：门面（Mina 型）站 C 收益拉满，实体销量 +15%。"
+		},
+		{
+			"id": "kpop_base:concept_cyber",
+			"name": "赛博未来 / 矩阵",
+			"starter": false,
+			"unlock_source": "course_stage",
+			"stress_delta": 6,
+			"controversy_add": 0,
+			"fandom_mult": 1.12,
+			"stage_req": 65,
+			"sns_req_bonus": 1.25,
+			"center_bonus_role": "stage",
+			"desc": "舞台课毕业解锁：全团 Stage >= 65 时 SNS 爆发 +25%，不达标则额外压力 +10。"
+		}
+	]
+}
