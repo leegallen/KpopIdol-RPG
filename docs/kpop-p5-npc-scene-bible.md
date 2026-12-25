@@ -37,10 +37,10 @@
    - 职能：Rank 2 解锁【暗黑 Trap】，Rank 3 解锁【电子 Hyperpop】，掉落蓄力/逆袭策略卡。
    - 资产：`assets/npcs/portraits/npc_composer.png` + `assets/npcs/chibi/npc_composer.png`
 2. **`npc_fansite` · 四季站姐 · 糖霜**（`min_transport: 0` · 弘大应援点）
-   - 职能：提升第 2 幕签售实体催氪效率，掉落预售小卡与死忠投票卡。
+   - 职能：第 2 幕加开签售会时每级好感额外 `+100` 粉丝宣发分，掉落预售与投票策略卡。
    - 资产：`assets/npcs/portraits/npc_fansite.png` + `assets/npcs/chibi/npc_fansite.png`
 3. **`npc_tv_pd` · 三大台 PD · 崔局长**（`min_transport: 1` · 汝矣岛电视台）
-   - 职能：二手保姆车解锁；每级永久提供 `+105` 放送分底盘，掉落综艺/热搜小卡。
+   - 职能：二手保姆车解锁；每级永久提供 `+150` 粉丝宣发分，掉落综艺/直拍小卡。
    - 资产：`assets/npcs/portraits/npc_tv_pd.png` + `assets/npcs/chibi/npc_tv_pd.png`
 4. **`npc_paparazzi` · D 社狗仔 · K 线人**（`min_transport: 1` · 江南情报网）
    - 职能：二手保姆车解锁；预警舆论危机、掉落撤热搜救火牌与逆风黑料卡。
@@ -54,10 +54,10 @@
    - 职能：工作室扩建审批、物业日常互动（办公室舞台内可点击对话）。
    - 资产：`assets/npcs/portraits/npc_landlord.png` + `assets/npcs/chibi/npc_landlord.png`
 7. **`npc_bbq_owner` · 弘大深夜烤肉店老板娘 · 顺伊姨母**（首尔外出 · 烤肉店）
-   - 职能：深夜烤肉团建接待（全员疲劳 `-30`、信任 `+7/+14`、每日首回 `+1 AP`）。
+   - 职能：深夜烤肉团建接待（全员疲劳 `-30`、信任 `+10/+15`、每日首回 `+1 AP`）。
    - 资产：`assets/npcs/portraits/npc_bbq_owner.png` + `assets/npcs/chibi/npc_bbq_owner.png`
 8. **`npc_cafe_barista` · 声乐解压咖啡店老板 · 陆哥**（首尔外出 · 手冲咖啡馆）
-   - 职能：低成本护嗓特调接待（`₩6,000`，全员疲劳 `-18`、信任 `+3`、最低唱功队友 `Vocal +3`）。
+   - 职能：低成本护嗓特调接待（`₩6,000`，全员疲劳 `-20`、信任 `+5`、最低唱功队友 `Vocal +4`）。
    - 资产：`assets/npcs/portraits/npc_cafe_barista.png` + `assets/npcs/chibi/npc_cafe_barista.png`
 
 ### C. 敌对企业 CEO 与 Q2~Q4 竞品女团宿敌（4 位 · D-DAY VS 与打歌宿敌位）

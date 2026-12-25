@@ -1,7 +1,7 @@
 class_name KpopRunState
 extends RefCounted
 
-## KpopIdol-RPG 单局状态（《大侠立志传》式个人疲劳/个人信任 + 团魂共鸣触发态 + P5日历）
+## KpopIdol-RPG 单局状态（纯加法直觉数值 · 统一粉丝指标 · 红黄绿3档个人疲劳/信任）
 
 const META_PATH := "user://kpop_meta_profile.json"
 const HAND_LIMIT := 6
@@ -17,12 +17,10 @@ var ap: int = 4
 var ap_recovered_this_turn: int = 0
 var commute_nap_used_today: bool = false
 
-# 公司 / 对外盘面（极简顶栏，绝不塞全团压力与独立团魂数）
+# 极简公司盘面：AP / 资金 / 粉丝（合并死忠与国民）+ 争议开关
 var funds: int = 15000
-var fandom: int = 1200
-var public_pop: int = 1500
-var controversy: int = 0
-var hype_streak: int = 0
+var fans: int = 1000
+var controversy: int = 0           # >=50 进入【黑红状态】：常规曲 -300 / 暗黑曲 +400
 var underdog: bool = false
 var wins_count: int = 0
 
@@ -117,14 +115,15 @@ func get_member_by_id(mid: String) -> Dictionary:
 
 
 func is_member_awakened(mid: String) -> bool:
+	# 信任统一 3 档：<=30 红动摇 / 31~79 蓝默契 / >=80 金羁绊（直接觉醒）
 	var m: Dictionary = get_member_by_id(mid)
 	if m.is_empty():
 		return false
-	return int(m.get("trust", 0)) >= 85
+	return int(m.get("trust", 0)) >= 80
 
 
 func is_team_spirit_active() -> bool:
-	# 「团魂共鸣」不再是独立加减数值，而是全员信任均达 >=80 且无人失衡时自动触发的状态光环！
+	# 3 位队友全部金羁绊（>=80）且无单人人气失衡时自动点亮「团魂共鸣 (+400 分)」
 	if has_solo_imbalance():
 		return false
 	for m in members:
@@ -167,7 +166,6 @@ func has_solo_imbalance() -> bool:
 
 
 func get_calendar_info() -> Dictionary:
-	# 真实感 P5 x 动物迷城日期映射：每季 7 天回归冲刺周历
 	var season_meta: Array = [
 		{"month": 4, "season_cn": "春", "weather": "晴"},
 		{"month": 7, "season_cn": "夏", "weather": "晴"},
@@ -176,7 +174,6 @@ func get_calendar_info() -> Dictionary:
 	]
 	var sm: Dictionary = season_meta[clampi(season - 1, 0, 3)]
 	var month_num: int = int(sm["month"])
-	# D-5 -> 12日(周三), D-4 -> 13日(周四), D-3 -> 14日(周五), D-2 -> 15日(周六), D-1/Act1 -> 16日(周日), Act2-3 -> 17日(周一)
 	var day_offset: int = 0
 	if phase == "prep":
 		day_offset = clampi(5 - prep_days_left, 0, 3)

@@ -11,14 +11,14 @@
 			"rival_ace_name": "B社冷血CEO · 权代表",
 			"rival_portrait": "assets/npcs/portraits/rival_ceo_b.png",
 			"rival_company": "新人打榜门槛",
-			"rival_desc": "草根小团首秀：顶着大社垄断与资源封锁，拿下首周出圈并活过 Q1！",
-			"target_total": 2600,
-			"rival_bars": {"digital": 700, "sns": 650, "physical": 500, "broadcast": 400, "vote": 350},
+			"rival_desc": "草根小团首秀：顶着大社垄断与资源封锁，突破行业及格线活过 Q1！",
+			"target_total": 3200,
+			"rival_bars": {"music": 1100, "stage": 1100, "promo": 1000},
 			"encore_min_vocal": 42,
 			"encore_god_vocal": 62,
 			"trend_pool": ["kpop_base:concept_campus", "kpop_base:concept_urban_chic"],
-			"prize_win": 55000,
-			"prize_lose": 25000
+			"prize_win": 60000,
+			"prize_lose": 30000
 		},
 		{
 			"season": 2,
@@ -31,14 +31,14 @@
 			"rival_ace_name": "SOLARIS C位 · 车瑞妍",
 			"rival_portrait": "assets/npcs/portraits/rival_q2_ace.png",
 			"rival_company": "律动娱乐 (C-ENT)",
-			"rival_desc": "病毒手势舞与电视台铁杆放送人脉！国民度与放送柱极强，可避其锋芒改打 SNS/实体。",
-			"target_total": 5100,
-			"rival_bars": {"digital": 1350, "sns": 1150, "physical": 850, "broadcast": 1100, "vote": 650},
-			"encore_min_vocal": 44,
-			"encore_god_vocal": 64,
+			"rival_desc": "病毒热舞与电视台强推！舞台与宣发很高，可拼绝妙组合与音乐实力反超。",
+			"target_total": 5000,
+			"rival_bars": {"music": 1500, "stage": 1800, "promo": 1700},
+			"encore_min_vocal": 45,
+			"encore_god_vocal": 65,
 			"trend_pool": ["kpop_base:concept_y2k", "kpop_base:genre_fresh_pop", "kpop_base:genre_synth_pop"],
-			"prize_win": 95000,
-			"prize_lose": 42000
+			"prize_win": 100000,
+			"prize_lose": 45000
 		},
 		{
 			"season": 3,
@@ -51,14 +51,14 @@
 			"rival_ace_name": "APEX-G 队长 · 尹智秀",
 			"rival_portrait": "assets/npcs/portraits/rival_q3_ace.png",
 			"rival_company": "星冕娱乐 (A-ENT)",
-			"rival_desc": "神颜花田 + 顶级 Vocal + 概念美学！音源与实体柱高压压制，安可全开麦检验真章。",
-			"target_total": 6700,
-			"rival_bars": {"digital": 1950, "sns": 1450, "physical": 1450, "broadcast": 950, "vote": 900},
+			"rival_desc": "顶级 Vocal 与概念美学压制！音乐实力柱极高，安可全开麦检验真章。",
+			"target_total": 6800,
+			"rival_bars": {"music": 2500, "stage": 2200, "promo": 2100},
 			"encore_min_vocal": 52,
 			"encore_god_vocal": 74,
 			"trend_pool": ["kpop_base:concept_quiet_luxury", "kpop_base:concept_dark_fairy", "kpop_base:genre_rnb_ballad"],
-			"prize_win": 145000,
-			"prize_lose": 65000
+			"prize_win": 150000,
+			"prize_lose": 70000
 		},
 		{
 			"season": 4,
@@ -71,9 +71,9 @@
 			"rival_ace_name": "CROWN 女帝 · 姜慧仁",
 			"rival_portrait": "assets/npcs/portraits/rival_q4_queen.png",
 			"rival_company": "黑曜娱乐 (B-ENT)",
-			"rival_desc": "饥饿营销 + 海外 MV 核弹 + 顶奢气场！SNS/MV 与实体投票全面碾压，年度大赏终极 Boss。",
-			"target_total": 8200,
-			"rival_bars": {"digital": 2000, "sns": 2150, "physical": 1750, "broadcast": 1100, "vote": 1200},
+			"rival_desc": "三大社十年传奇！三项全面封顶，拼绝妙组合、团魂共鸣与终幕绝杀牌夺大赏。",
+			"target_total": 8600,
+			"rival_bars": {"music": 2800, "stage": 2900, "promo": 2900},
 			"encore_min_vocal": 55,
 			"encore_god_vocal": 78,
 			"trend_pool": ["kpop_base:concept_cyber", "kpop_base:genre_dark_trap", "kpop_base:genre_hyperpop"],
@@ -102,7 +102,7 @@
 			"ap_max": 5,
 			"cost": 75000,
 			"min_season_end": 1,
-			"desc": "Q1 后解锁 · 每日 5 AP！解锁汝矣岛电视台与江南情报网；每日首次通勤可在车上打盹回血（全员疲劳 -3）。"
+			"desc": "Q1 后解锁 · 每日 5 AP！解锁汝矣岛电视台与江南情报网；每日首次外出车内补觉（全员疲劳 -3）。"
 		},
 		{
 			"tier": 2,
@@ -113,7 +113,7 @@
 			"ap_max": 6,
 			"cost": 160000,
 			"min_season_end": 2,
-			"desc": "Q2 后解锁 · 每日 6 AP！解锁清潭洞高奢时尚总部；航空座椅每日首次通勤深度补觉（全员疲劳 -6）。"
+			"desc": "Q2 后解锁 · 每日 6 AP！解锁清潭洞时尚总部；航空座椅每日首次外出深度补觉（全员疲劳 -6）。"
 		}
 	],
 	"expansions": [
@@ -122,28 +122,28 @@
 			"name": "隔音录音棚",
 			"icon": "🎙",
 			"cost": 65000,
-			"desc": "声乐课 Vocal 额外 +2 · 音源基础系数 +0.08"
+			"desc": "声乐课 Vocal 额外 +2 · 回归音乐实力固定 +200"
 		},
 		{
 			"id": "dance_studio",
 			"name": "镜面直拍厅",
 			"icon": "💃",
 			"cost": 65000,
-			"desc": "舞台课 Stage 额外 +2 · SNS/MV 爆发 +10%"
+			"desc": "舞台课 Stage 额外 +2 · 回归舞台表现固定 +200 · 短视频粉丝 +300"
 		},
 		{
 			"id": "styling_room",
 			"name": "独立妆造间",
 			"icon": "✨",
 			"cost": 65000,
-			"desc": "魅力课 Charm 额外 +2 · 商演外务报酬 +25%"
+			"desc": "魅力课 Charm 额外 +2 · 单人商业通告额外 +₩20,000"
 		},
 		{
 			"id": "lounge_bar",
 			"name": "休息解压吧",
 			"icon": "☕",
 			"cost": 65000,
-			"desc": "每日自动消疲劳 -8 · 烤肉团建涨信任翻倍"
+			"desc": "每晚自动全员疲劳 -10 · 烤肉团建信任改为 +15"
 		}
 	]
 }

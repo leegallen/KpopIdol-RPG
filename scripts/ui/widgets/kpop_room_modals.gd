@@ -111,10 +111,10 @@ func open_member_profile(db: KpopDataLoader, state: KpopRunState, member_idx: in
 		fat, 100, KpopUiStyle.COL_DANGER if fat >= fat_lim - 15 else KpopUiStyle.COL_GOLD
 	))
 	if not is_p:
-		var t_tag: String = " ★结缘觉醒" if state.is_member_awakened(mid) else (" ✓团魂达标" if trust >= 80 else " (≥80触发团魂)")
-		info.add_child(_make_meter_row("个人信任 %d / 100%s" % [trust, t_tag], trust, 100, KpopUiStyle.COL_PINK if trust >= 80 else KpopUiStyle.COL_CYAN))
+		var t_tag: String = " ★金羁绊觉醒" if state.is_member_awakened(mid) else (" ⚠动摇" if trust <= 30 else " (≥80金羁绊)")
+		info.add_child(_make_meter_row("个人信任 %d / 100%s" % [trust, t_tag], trust, 100, KpopUiStyle.COL_GOLD if trust >= 80 else (KpopUiStyle.COL_DANGER if trust <= 30 else KpopUiStyle.COL_CYAN)))
 	else:
-		info.add_child(KpopUiStyle.make_label("★ 队长本人：全员信任均 ≥80 且无毒唯失衡时自动触发【团魂共鸣 +6%】！", 12, KpopUiStyle.COL_GOLD, true))
+		info.add_child(KpopUiStyle.make_label("★ 队长本人：3 位队友信任均 ≥80 且无毒唯失衡时自动点亮【团魂共鸣 +400 分】！", 12, KpopUiStyle.COL_GOLD, true))
 
 	var trait_box := PanelContainer.new()
 	trait_box.add_theme_stylebox_override("panel", KpopUiStyle.make_panel(Color(0.14, 0.12, 0.25, 0.92), KpopUiStyle.COL_VIOLET, 10, 10, 1))
@@ -166,9 +166,8 @@ func open_office_intel(db: KpopDataLoader, state: KpopRunState) -> void:
 	bvb.add_theme_constant_override("separation", 4)
 	bar_p.add_child(bvb)
 	bvb.add_child(KpopUiStyle.make_label(
-		"宿敌五维底盘参考（目标约 %d）：音源 %d · SNS %d · 实体 %d · 放送 %d · 投票 %d" % [
-			int(scfg.get("target_total", 2600)), int(rbars.get("digital", 0)), int(rbars.get("sns", 0)),
-			int(rbars.get("physical", 0)), int(rbars.get("broadcast", 0)), int(rbars.get("vote", 0))
+		"宿敌三项得分线（目标 %d）：音乐实力 %d  +  舞台表现 %d  +  粉丝宣发 %d" % [
+			int(scfg.get("target_total", 3200)), int(rbars.get("music", 0)), int(rbars.get("stage", 0)), int(rbars.get("promo", 0))
 		], 12, KpopUiStyle.COL_CYAN, true
 	))
 	bvb.add_child(KpopUiStyle.make_label(
@@ -216,9 +215,9 @@ func open_office_gig(db: KpopDataLoader, state: KpopRunState) -> void:
 		cvb.add_child(KpopUiStyle.make_label(str(m.get("name", "")), 13, KpopUiStyle.COL_GOLD))
 		cvb.add_child(KpopUiStyle.make_label("魅力 %d · 人气 %d%%" % [int(m.get("charm", 45)), share_pct], 11, KpopUiStyle.COL_CYAN))
 		var f_txt: String = "个人疲劳 %d" % fat
-		if mid == "kpop_base:m3_visual" and fat < 65 and not state.mina_anxiety:
-			f_txt += " (+35%)"
-		cvb.add_child(KpopUiStyle.make_label(f_txt, 11, KpopUiStyle.COL_DANGER if fat >= 60 else KpopUiStyle.COL_GREEN))
+		if mid == "kpop_base:m3_visual" and fat < 70 and not state.mina_anxiety:
+			f_txt += " (+₩20k)"
+		cvb.add_child(KpopUiStyle.make_label(f_txt, 11, KpopUiStyle.COL_DANGER if fat >= 70 else KpopUiStyle.COL_GREEN))
 
 		var btn := Button.new()
 		btn.text = "派遣出发"

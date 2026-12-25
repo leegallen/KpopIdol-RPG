@@ -40,7 +40,7 @@
 			"vocal": 38, "stage": 75, "charm": 52,
 			"solo_pop": 25, "fatigue": 14, "trust": 65, "fatigue_limit": 100,
 			"trait_name": "刀群舞引擎",
-			"trait_desc": "全团 Stage 训练 +20%；Vocal 38 是安可隐患；性格底线：渴望舞台机会，长期冷落易动摇。",
+			"trait_desc": "舞台课特长 +7；Vocal 38 是安可隐患；金羁绊觉醒后传奇直拍门槛 -8。",
 			"awakened_name": "舞台绝对统治",
 			"specialty": "stage",
 			"chatter": ["这拍齐舞超稳!", "再来一遍副歌走位!", "想尽快站上大舞台!"]
@@ -53,9 +53,9 @@
 			"portrait": "assets/portraits/m3_visual.png",
 			"chibi": "assets/chibi/m3_visual.png",
 			"vocal": 46, "stage": 62, "charm": 78,
-			"solo_pop": 25, "fatigue": 12, "trust": 66, "fatigue_limit": 75,
+			"solo_pop": 25, "fatigue": 12, "trust": 66, "fatigue_limit": 70,
 			"trait_name": "静谧黑天鹅",
-			"trait_desc": "自身疲劳 <65 时站 C / 外务收益 +35%；性格底线：抗压阈值 75（过劳率先触发【舞台镜头焦虑】）。",
+			"trait_desc": "自身疲劳 <70 时单人通告额外 +₩20,000；疲劳 ≥70 触发【镜头焦虑】（金羁绊觉醒放宽至 90）。",
 			"awakened_name": "破茧黑天鹅",
 			"specialty": "charm",
 			"chatter": ["在沙发歇一会儿~", "镜头感好像自然多了…", "今晚一起打游戏吗?"]
@@ -84,7 +84,7 @@
 			"scene_bg": "hongdae_street",
 			"min_transport": 0,
 			"drop_cards": ["kpop_base:card_preorder_pc", "kpop_base:card_fansign_love", "kpop_base:card_fandom_vote"],
-			"unlock_desc": "提升第 2 幕加开签售实体催氪效率（每级 +8%）。"
+			"unlock_desc": "第 2 幕加开签售会时，每级好感额外提供 +100 粉丝宣发分。"
 		},
 		{
 			"id": "kpop_base:npc_tv_pd",
@@ -96,7 +96,7 @@
 			"scene_bg": "broadcast_hall",
 			"min_transport": 1,
 			"drop_cards": ["kpop_base:card_fancam_cam", "kpop_base:card_variety_clip", "kpop_base:card_backing_track"],
-			"unlock_desc": "每级永久提供 +105 放送分底盘（Rank 5 共 +525）。"
+			"unlock_desc": "每级永久提供 +150 粉丝宣发分（Rank 5 共 +750）。"
 		},
 		{
 			"id": "kpop_base:npc_paparazzi",

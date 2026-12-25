@@ -79,16 +79,16 @@ func refresh() -> void:
 			if show_hand:
 				_populate_hand_cards(1)
 		"act2":
-			_header_lbl.text = "🔥 %s ON AIR · 第 2 幕【中场冲刺与蓄力架炮】  |  剩余额度：%d 张%s" % [
+			_header_lbl.text = "🔥 %s ON AIR · 第 2 幕【中场冲刺与蓄力】  |  剩余额度：%d 张%s" % [
 				str(scfg.get("code", "")), int(cb.get("slots_left", 0)),
-				" · 🔥直拍红利 ×1.25" if float(cb.get("act2_boost", 1.0)) > 1.01 else ""
+				" · 🔥直拍红利 +%d" % int(cb.get("act2_bonus", 0)) if int(cb.get("act2_bonus", 0)) > 0 else ""
 			]
 			_build_act2()
 			_populate_hand_cards(2)
 		"act3":
-			_header_lbl.text = "🏆 %s ON AIR · 第 3 幕【五维亮牌 & 全开麦安可】  |  剩余额度：%d 张%s" % [
+			_header_lbl.text = "🏆 %s ON AIR · 第 3 幕【总分亮牌 & 全开麦安可】  |  剩余额度：%d 张%s" % [
 				str(scfg.get("code", "")), int(cb.get("slots_left", 0)),
-				" · ⚡下张卡 ×%.1f" % float(cb.get("active_first_mult", 1.0)) if float(cb.get("active_first_mult", 1.0)) > 1.01 else ""
+				" · ⚡下张卡翻倍 ×2" if bool(cb.get("active_double", false)) else ""
 			]
 			_build_act3()
 			_populate_hand_cards(3)
@@ -123,7 +123,7 @@ func _build_act1() -> void:
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.custom_minimum_size = Vector2(0, 44)
 			KpopUiStyle.style_button(b, KpopUiStyle.COL_GOLD if _sel_genre == gid else KpopUiStyle.COL_CYAN, _sel_genre == gid)
-			_tooltip.bind_control(b, str(g.get("name", "")), "基础品质系数 %.2f" % float(g.get("base_coef", 1.0)), str(g.get("desc", "")), KpopUiStyle.COL_CYAN)
+			_tooltip.bind_control(b, str(g.get("name", "")), "音乐 +%d · 舞台 +%d · 宣发 +%d" % [int(g.get("music_bonus", 0)), int(g.get("stage_bonus", 0)), int(g.get("promo_bonus", 0))], str(g.get("desc", "")), KpopUiStyle.COL_CYAN)
 			var gc: String = gid
 			b.pressed.connect(func() -> void: _sel_genre = gc; refresh())
 			gr.add_child(b)
@@ -148,13 +148,13 @@ func _build_act1() -> void:
 		var hint: String = ""
 		var combo: Dictionary = _db.find_combo(_sel_genre, _sel_concept)
 		if not combo.is_empty() and _state.is_combo_discovered(str(combo.get("id", ""))):
-			hint = "★ 已点亮绝妙组合【%s】(+0.28)！" % str(combo.get("title", ""))
+			hint = "★ 已点亮绝妙组合【%s】(+%d 分)！" % [str(combo.get("title", "")), int(combo.get("flat_bonus", 400))]
 		if _state.last_genre_id != "" and _sel_genre == _state.last_genre_id and _sel_concept == _state.last_concept_id:
-			hint += "  ⚠ 与上季完全复读，将触发审美疲劳！"
+			hint += "  ⚠ 与上季完全复读，将扣审美疲劳 (-300 分)！"
 		if hint != "":
 			vb.add_child(KpopUiStyle.make_label(hint, 13, KpopUiStyle.COL_GOLD))
 
-		vb.add_child(KpopUiStyle.make_label("③ 指定初舞台 Ending Fairy C位（站 C 权重 ×1.5，本人信任 +6）", 14, KpopUiStyle.COL_GOLD))
+		vb.add_child(KpopUiStyle.make_label("③ 指定初舞台 Ending Fairy C位（站 C 权重 ×1.5，本人信任 +5）", 14, KpopUiStyle.COL_GOLD))
 		var mr := HBoxContainer.new()
 		mr.add_theme_constant_override("separation", 12)
 		vb.add_child(mr)
@@ -198,15 +198,17 @@ func _build_act1() -> void:
 
 func _build_act2() -> void:
 	_add_stage_banner()
-	_add_bars_panel("中场五维对比（先做 3 选 1 策略冲刺，再决定是否打出下方小卡）")
+	_add_bars_panel("中场得分对比（先做 3 选 1 策略冲刺，再决定是否打出下方小卡）")
 	var chosen: String = str(_state.comeback.get("act2_choice", ""))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	_body_box.add_child(row)
+	var fansite_rk: int = int(_state.npc_ranks.get("kpop_base:npc_fansite", 0))
+	var act2_ex: int = int(_state.comeback.get("act2_bonus", 0))
 	var opts: Array = [
-		["fansign", "💿 加开签售会", "💿 实体销量 ↑↑↑ · ♥ 死忠 ↑↑", "受站姐好感 Rank 额外加成"],
-		["variety", "📺 上打歌综艺", "📺 放送分 ↑↑↑ · 📣 国民度 ↑↑", "快速拉开放送柱优势"],
-		["marketing", "📣 社媒话题营销", "📱 SNS/MV ↑↑↑ · 🔥 话题势头 +1", "适合快攻/舞台流继续滚雪球"]
+		["fansign", "💿 加开签售会 (+%d)" % (400 + fansite_rk * 100 + act2_ex), "📣 粉丝宣发 +%d · ♥ 粉丝 +1,000" % (400 + fansite_rk * 100 + act2_ex), "每级站姐好感额外 +100 分"],
+		["variety", "📺 上打歌综艺 (+%d)" % (500 + act2_ex), "📣 粉丝宣发 +%d · ♥ 粉丝 +1,500" % (500 + act2_ex), "稳健拉升粉丝宣发与涨粉"],
+		["marketing", "📣 社媒话题营销 (+%d)" % (500 + act2_ex), "🔥 舞台表现 +%d · ♥ 粉丝 +1,200" % (500 + act2_ex), "直补舞台表现柱并稳步吸粉"]
 	]
 	for o in opts:
 		var k: String = str(o[0])
@@ -329,8 +331,8 @@ func _add_stage_banner() -> void:
 	var tags: Array[String] = ["🔴 ON AIR 直播打歌中"]
 	if not (cb.get("combo", {}) as Dictionary).is_empty():
 		tags.append("★ " + str((cb["combo"] as Dictionary).get("title", "")))
-	if bool(cb.get("trend_hit", false)): tags.append("🔥 踩中风口 +15%")
-	if _state.is_team_spirit_active(): tags.append("★ 团魂共鸣 +6%")
+	if bool(cb.get("trend_hit", false)): tags.append("🔥 踩中风口 +300")
+	if _state.is_team_spirit_active(): tags.append("★ 团魂共鸣 +400")
 	var info := KpopUiStyle.make_label("   |   ".join(tags), 13, KpopUiStyle.COL_GOLD, true)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(info)
@@ -442,22 +444,25 @@ func _build_ending() -> void:
 
 
 func _add_bars_panel(title_txt: String) -> void:
-	var calc: Dictionary = KpopComebackRules.compute_five_bars(_db, _state)
+	var calc: Dictionary = KpopComebackRules.compute_score_breakdown(_db, _state)
 	var bars: Dictionary = calc["bars"]
 	var rbars: Dictionary = calc["rival_bars"]
+	var extras: Array = calc.get("extras", [])
+	var r_nerf: int = int(calc.get("rival_nerf", 0))
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel())
 	_body_box.add_child(p)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 5)
+	vb.add_theme_constant_override("separation", 6)
 	p.add_child(vb)
-	vb.add_child(KpopUiStyle.make_label("%s  |  总分 %d vs 宿敌 %d" % [title_txt, int(calc["total"]), int(calc["rival_total"])], 13, KpopUiStyle.COL_GOLD))
+	vb.add_child(KpopUiStyle.make_label("%s  |  总分 %d vs 宿敌 %d%s" % [
+		title_txt, int(calc["total"]), int(calc["rival_total"]),
+		"（已削弱 -%d）" % r_nerf if r_nerf > 0 else ""
+	], 13, KpopUiStyle.COL_GOLD))
 	var defs: Array = [
-		["digital", "音源分 (2500)", 2500, KpopUiStyle.COL_CYAN],
-		["sns", "SNS/MV (2400)", 2400, KpopUiStyle.COL_PINK],
-		["physical", "实体销量 (2100)", 2100, KpopUiStyle.COL_GOLD],
-		["broadcast", "放送分 (1500)", 1500, KpopUiStyle.COL_GREEN],
-		["vote", "实时投票 (1500)", 1500, KpopUiStyle.COL_VIOLET]
+		["music", "🎵 音乐实力 (3500)", 3500, KpopUiStyle.COL_CYAN],
+		["stage", "🔥 舞台表现 (3500)", 3500, KpopUiStyle.COL_PINK],
+		["promo", "📣 粉丝宣发 (3500)", 3500, KpopUiStyle.COL_GOLD]
 	]
 	for d in defs:
 		var k: String = str(d[0])
@@ -467,18 +472,24 @@ func _add_bars_panel(title_txt: String) -> void:
 		row.add_theme_constant_override("separation", 8)
 		vb.add_child(row)
 		var lbl := KpopUiStyle.make_label(str(d[1]), 12, d[3])
-		lbl.custom_minimum_size = Vector2(124, 0)
+		lbl.custom_minimum_size = Vector2(140, 0)
 		row.add_child(lbl)
 		var pb := ProgressBar.new()
 		pb.max_value = float(d[2])
 		pb.value = float(pv)
 		pb.show_percentage = false
 		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pb.custom_minimum_size = Vector2(0, 18)
+		pb.custom_minimum_size = Vector2(0, 20)
 		row.add_child(pb)
 		var num := KpopUiStyle.make_label("我方 %d  vs  %d" % [pv, rv], 12, KpopUiStyle.COL_GOLD if pv >= rv else KpopUiStyle.COL_DANGER)
-		num.custom_minimum_size = Vector2(138, 0)
+		num.custom_minimum_size = Vector2(142, 0)
 		row.add_child(num)
+	if not extras.is_empty():
+		var parts: Array[String] = []
+		for ex in extras:
+			var v: int = int((ex as Dictionary).get("val", 0))
+			parts.append("%s %s%d" % [str((ex as Dictionary).get("label", "")), "+" if v >= 0 else "", v])
+		vb.add_child(KpopUiStyle.make_label("明牌加减项（直加总分）：" + "   |   ".join(parts), 12, KpopUiStyle.COL_GREEN, true))
 
 
 func _populate_hand_cards(act_num: int) -> void:

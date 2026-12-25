@@ -147,9 +147,9 @@ func _setup_office_world() -> void:
 	room_stage.add_npc_actor("kpop_base:npc_landlord", Vector2(925, 608), "扩建随时找大叔!")
 
 	room_stage.add_room_pin("office_intel", "情报", "", Vector2(465, 295), KpopUiStyle.COL_CYAN,
-		"宿敌与流行风口情报", "查看本季宿敌真实立绘、五维底盘与下季风口预告")
+		"宿敌与流行风口情报", "查看本季宿敌真实立绘、三项得分线与下季风口预告")
 	room_stage.add_room_pin("office_gig", "商演", "2 AP", Vector2(565, 455), KpopUiStyle.COL_GOLD,
-		"派遣单人商业通告", "赚取经费 ₩42k~70k · 仅增加被派遣成员个人疲劳！")
+		"派遣单人商业通告", "赚取经费 ₩72k~100k + 粉丝 +600 · 仅累本人 (+20 疲劳)")
 	room_stage.add_room_pin("office_binder", "卡册", "%d/6" % _state.hand.size(), Vector2(820, 445), KpopUiStyle.COL_PINK,
 		"实体小卡与曲库档案", "翻看打歌策略小卡、永久解锁曲风/概念与绝妙组合图鉴")
 	room_stage.add_room_pin("office_blueprint", "蓝图", "%d/2" % _state.expansions.size(), Vector2(785, 290), KpopUiStyle.COL_GREEN,
@@ -173,10 +173,10 @@ func _setup_practice_world() -> void:
 	room_stage.configure_room("practice", poly, stations, _state.group_name)
 
 	var pins: Array = [
-		["vocal", "声乐", Vector2(235, 425), KpopUiStyle.COL_CYAN, "声乐唱作课 (1 AP)", "🎤 全团 Vocal ↑↑ · 全员疲劳 +11 · 进度 +25%"],
-		["stage", "舞台", Vector2(640, 395), KpopUiStyle.COL_PINK, "刀群舞舞台课 (1 AP)", "💃 全团 Stage ↑↑↑ · 全员疲劳 +11 · 进度 +25%"],
-		["charm", "魅力", Vector2(965, 345), KpopUiStyle.COL_GOLD, "魅力网感课 (1 AP)", "✨ 全团 Charm ↑↑ · 全员疲劳 +11 · 进度 +25%"],
-		["concept", "概念", Vector2(1130, 365), KpopUiStyle.COL_VIOLET, "概念美学课 (1 AP)", "🖤 全团 Charm ↑↑ · 全员疲劳 +11 · 进度 +25%"]
+		["vocal", "声乐", Vector2(235, 425), KpopUiStyle.COL_CYAN, "声乐唱作课 (1 AP)", "🎤 全团 Vocal +5（特长 +7）· 疲劳 +10 · 进度 +25%"],
+		["stage", "舞台", Vector2(640, 395), KpopUiStyle.COL_PINK, "刀群舞舞台课 (1 AP)", "💃 全团 Stage +5（特长 +7）· 疲劳 +10 · 进度 +25%"],
+		["charm", "魅力", Vector2(965, 345), KpopUiStyle.COL_GOLD, "魅力网感课 (1 AP)", "✨ 全团 Charm +5（特长 +7）· 疲劳 +10 · 进度 +25%"],
+		["concept", "概念", Vector2(1130, 365), KpopUiStyle.COL_VIOLET, "概念美学课 (1 AP)", "🖤 全团 Charm +5（特长 +7）· 疲劳 +10 · 进度 +25%"]
 	]
 	for pd in pins:
 		var ck: String = str(pd[0])
@@ -216,15 +216,15 @@ func _setup_city_world() -> void:
 	vb.add_child(row)
 
 	row.add_child(_make_city_card("hongdae_street", "", "弘大街头广场", "拍摄短视频营业", "1 AP", KpopUiStyle.COL_PINK,
-		"📣 国民度 ↑↑ · ♥ 死忠 ↑ · 🔥 势头几率 +1 · 出发触发交通通勤过场", _state.ap >= 1,
+		"♥ 粉丝 +1,200（魅力≥60 再 +400）· 疲劳 +10 · 触发交通通勤过场", _state.ap >= 1,
 		func() -> void: _emit_action(KpopPrepRules.do_short_video(_state))
 	))
 	row.add_child(_make_city_card("bbq_shop", "kpop_base:npc_bbq_owner", "弘大深夜烤肉店", "顺伊姨母烤肉团建", "1 AP · ₩15k", KpopUiStyle.COL_GREEN,
-		"💤 全员个人疲劳 -30 · ♥ 全员信任 ↑↑ · ✨ 当日首次额外 +1 AP", _state.ap >= 1 and _state.funds >= 15000,
+		"💤 全员疲劳 -30 · ♥ 全员信任 +10 · ✨ 当日首次额外 +1 AP", _state.ap >= 1 and _state.funds >= 15000,
 		func() -> void: _emit_action(KpopPrepRules.do_bbq_rest(_state))
 	))
 	row.add_child(_make_city_card("hongdae_street", "kpop_base:npc_cafe_barista", "深夜手冲咖啡馆", "陆哥护嗓解压特调", "1 AP · ₩6k", KpopUiStyle.COL_GOLD,
-		"☕ 全员疲劳 -18 · ♥ 信任 +3 · 🎤 最低 Vocal 成员 +3（低成本防安可车祸）", _state.ap >= 1 and _state.funds >= 6000,
+		"☕ 全员疲劳 -20 · ♥ 信任 +5 · 🎤 最低 Vocal 成员 +4（防安可车祸）", _state.ap >= 1 and _state.funds >= 6000,
 		func() -> void: _emit_action(KpopPrepRules.do_cafe_relax(_state))
 	))
 

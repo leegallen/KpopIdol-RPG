@@ -74,11 +74,11 @@ func _run() -> void:
 	var m0_fat_before: int = int(st.members[0].get("fatigue", 0))
 	var m3_fat_before: int = int(st.members[3].get("fatigue", 0))
 	var gig_res: Dictionary = KpopPrepRules.do_commercial_gig(st, 3)
-	if not bool(gig_res.get("ok", false)) or int(st.members[0].get("fatigue", 0)) != m0_fat_before or int(st.members[3].get("fatigue", 0)) != m3_fat_before + 22:
-		fails.append("Commercial gig should only increase dispatched member's fatigue!")
+	if not bool(gig_res.get("ok", false)) or int(st.members[0].get("fatigue", 0)) != m0_fat_before or int(st.members[3].get("fatigue", 0)) != m3_fat_before + 20:
+		fails.append("Commercial gig should only increase dispatched member's fatigue by +20!")
 	KpopPrepRules.add_member_fatigue(st, st.members[3], 50)
 	if not st.mina_anxiety:
-		fails.append("Mina anxiety did not trigger when her personal fatigue >= 75!")
+		fails.append("Mina anxiety did not trigger when her personal fatigue >= 70!")
 	# 测试团魂共鸣触发态（全员信任 >= 80 且无毒唯失衡）
 	for m in st.members:
 		m["solo_pop"] = 25
@@ -182,7 +182,7 @@ func _run() -> void:
 
 	if st.phase != "ending" or str(st.final_ending.get("title", "")) == "":
 		fails.append("Q4 ending evaluation failed")
-	print("[2] Full v0.3 Q1-Q4 loop, individual fatigue/trust, P5 calendar, D-DAY ceremony & ending verified: %s" % str(st.final_ending.get("title", "")))
+	print("[2] Full v0.4 pure-addition Q1-Q4 loop, unified fans, individual fatigue/trust, P5 calendar, D-DAY ceremony & ending verified: %s" % str(st.final_ending.get("title", "")))
 
 	if had_meta:
 		var mf: FileAccess = FileAccess.open(KpopRunState.META_PATH, FileAccess.WRITE)
