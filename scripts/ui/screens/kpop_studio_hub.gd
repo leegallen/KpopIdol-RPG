@@ -59,7 +59,13 @@ func _build_shell() -> void:
 	_office_workbench.concept_polish_requested.connect(func() -> void:
 		_emit_action(KpopPrepRules.do_practice_station(_db, _state, "concept"))
 	)
-	_office_workbench.gig_dispatched.connect(_on_gig_dispatched)
+	_office_workbench.gig_offer_accepted.connect(func(oidx: int, midx: int) -> void:
+		_emit_action(KpopPrepRules.accept_gig_offer(_state, oidx, midx))
+	)
+	_office_workbench.gig_offer_declined.connect(func(oidx: int) -> void:
+		var msg: String = KpopPrepRules.decline_gig_offer(_state, oidx)
+		state_mutated.emit(msg)
+	)
 	_office_workbench.binder_requested.connect(func() -> void: modals.open_office_binder(_db, _state, _tooltip))
 	_office_workbench.visible = false
 	add_child(_office_workbench)
@@ -176,10 +182,10 @@ func _setup_practice_world() -> void:
 	if prod:
 		var spj: Dictionary = _state.song_project
 		var calc: Dictionary = KpopComebackRules.compute_score_breakdown(_db, _state)
-		_song_strip_lbl.text = "📀 新歌【%s × %s】  🎵 音乐 +%d  |  🔥 舞台 +%d  |  📣 宣发 +%d   ➔  预估总分 %d vs 宿敌 %d" % [
+		_song_strip_lbl.text = "📀 新歌【%s × %s】  🎵 音乐 %d  |  🔥 舞台 %d  |  📣 宣发 %d   ·  当前综合 %d" % [
 			str(spj.get("genre_name", "")), str(spj.get("concept_name", "")),
-			int(spj.get("music", 0)), int(spj.get("stage", 0)), int(spj.get("promo", 0)),
-			int(calc["total"]), int(calc["rival_total"])
+			int((calc["bars"] as Dictionary).get("music", 0)), int((calc["bars"] as Dictionary).get("stage", 0)),
+			int((calc["bars"] as Dictionary).get("promo", 0)), int(calc["total"])
 		]
 
 	var poly := PackedVector2Array([
@@ -194,10 +200,9 @@ func _setup_practice_world() -> void:
 
 	# 方案 2：空白期练习室清爽无课点（专注队友互动）；制作期仅保留 2 个真实排练工位（电钢录唱 + 木地板编舞）！
 	if prod:
-		var ts: Dictionary = _state.get_team_stats(int(_state.song_project.get("center_idx", 0)))
 		var pins: Array = [
-			["vocal", "录唱", "+%d" % int(round(float(ts["team_vocal"]) * 3.0)), Vector2(235, 425), KpopUiStyle.COL_CYAN, "棚内录唱合练 (1 AP)", "🎵 往新歌灌入音乐实力分（吃全团唱功，触发灵光暴击再 +100！）"],
-			["stage", "编舞", "+%d" % int(round(float(ts["team_stage"]) * 3.0)), Vector2(640, 395), KpopUiStyle.COL_PINK, "主打编舞合练 (1 AP)", "🔥 往新歌灌入舞台表现分（吃全团舞台，暴击再 +100！）"]
+			["vocal", "录唱", "1 AP", Vector2(235, 425), KpopUiStyle.COL_CYAN, "棚内录唱合练 (1 AP)", "在电钢与麦架旁反复打磨主打副歌和声，提升新歌音乐质感"],
+			["stage", "编舞", "1 AP", Vector2(640, 395), KpopUiStyle.COL_PINK, "主打编舞合练 (1 AP)", "在排练厅校准队形与动作力度，提升新歌舞台表现力"]
 		]
 		for pd in pins:
 			room_stage.add_room_pin("station:" + str(pd[0]), str(pd[1]), str(pd[2]), pd[3], pd[4], str(pd[5]), str(pd[6]))
@@ -239,10 +244,10 @@ func _setup_city_world() -> void:
 		var ac_h := HBoxContainer.new()
 		ac_h.add_theme_constant_override("separation", 12)
 		ac_p.add_child(ac_h)
-		ac_h.add_child(KpopUiStyle.make_label("🎧 空白期外部特训（1 AP · 2次解锁新曲风/概念）：", 12, KpopUiStyle.COL_GOLD))
+		ac_h.add_child(KpopUiStyle.make_label("🎧 空白期外部特训（1 AP）：", 12, KpopUiStyle.COL_GOLD))
 		for cd in [
-			["vocal", "🎤 找声乐老师", KpopUiStyle.COL_CYAN, "1对1声乐私教：全团唱功 +5（特长+7）· 进度 +50%（2次解锁抒情R&B）"],
-			["stage", "💃 弘大舞蹈教室", KpopUiStyle.COL_PINK, "跟编舞师抠舞：全团舞台 +5（特长+7）· 进度 +50%（2次解锁赛博/暗黑Trap）"]
+			["vocal", "🎤 找声乐老师", KpopUiStyle.COL_CYAN, "1对1声乐私教，扎实提升全团唱功并领悟新曲风"],
+			["stage", "💃 弘大舞蹈教室", KpopUiStyle.COL_PINK, "跟专业编舞师抠动作，强化全团舞台表现并拓宽风格"]
 		]:
 			var ck: String = str(cd[0])
 			var cb_btn := Button.new()
@@ -250,7 +255,7 @@ func _setup_city_world() -> void:
 			cb_btn.custom_minimum_size = Vector2(186, 36)
 			cb_btn.disabled = (_state.ap < 1)
 			KpopUiStyle.style_button(cb_btn, cd[2], true, 10)
-			_tooltip.bind_control(cb_btn, str(cd[1]) + " (1 AP)", str(cd[3]), "外出特训自动触发 P5 通勤过场（保姆车可车内补觉）", cd[2])
+			_tooltip.bind_control(cb_btn, str(cd[1]) + " (1 AP)", str(cd[3]), "", cd[2])
 			cb_btn.pressed.connect(func() -> void:
 				_tooltip.hide_hint()
 				_emit_action(KpopPrepRules.do_course(_db, _state, ck))
@@ -266,23 +271,23 @@ func _setup_city_world() -> void:
 	row.add_child(_make_city_card(
 		"hongdae_street", "", "弘大街头广场",
 		"新歌挑战舞预热" if prod else "拍短视频实战 (%d%%)" % int(_state.course_progress.get("charm", 0)), "1 AP", KpopUiStyle.COL_PINK,
-		"📣 新歌宣发 +150~250 · ♥ 粉丝 +1,200 · 触发通勤过场" if prod else "♥ 粉丝 +1,200 · 全团魅力 +3 · 2次实战悟出复古/Y2K曲风！",
+		"在弘大街头拍新歌挑战舞，拉满回归热度与粉丝关注" if prod else "在弘大街头拍短视频营业，吸引路人转粉并磨炼镜头感",
 		_state.ap >= 1, func() -> void: _emit_action(KpopPrepRules.do_short_video(_db, _state))
 	))
 	row.add_child(_make_city_card(
 		"bbq_shop", "kpop_base:npc_bbq_owner", "弘大深夜烤肉店", "顺伊姨母烤肉团建", "1 AP · ₩15k", KpopUiStyle.COL_GREEN,
-		"💤 全员疲劳 -30 · ♥ 全员信任 +10 · ✨ 当日首次额外 +1 AP",
+		"深夜热气腾腾的烤五花肉，舒缓全员疲劳、增进队友感情并恢复精力",
 		_state.ap >= 1 and _state.funds >= 15000, func() -> void: _emit_action(KpopPrepRules.do_bbq_rest(_state))
 	))
 	row.add_child(_make_city_card(
 		"hongdae_street", "kpop_base:npc_cafe_barista", "深夜手冲咖啡馆", "陆哥护嗓解压特调", "1 AP · ₩6k", KpopUiStyle.COL_GOLD,
-		"☕ 全员疲劳 -20 · ♥ 信任 +5 · 🎤 最低唱功成员 +4",
+		"爵士黑胶配温热蜂蜜手冲，平价解压并悉心养护薄弱队友的嗓音",
 		_state.ap >= 1 and _state.funds >= 6000, func() -> void: _emit_action(KpopPrepRules.do_cafe_relax(_state))
 	))
 	row.add_child(_make_city_card(
 		"office", "kpop_base:npc_landlord", "大楼物业与车行", "找朴大叔扩建 / 换车",
 		"0 AP · 空白期办理" if _state.is_offseason() else "0 AP · 仅阅览", KpopUiStyle.COL_CYAN,
-		"🔑 房东朴大叔在这儿！空白期可 0 AP 办理工作室扩建（每季限 1 间）与升级保姆车。",
+		"找房东朴大叔商量工作室扩建改造与保姆车升级",
 		true, func() -> void: modals.open_property_office(_db, _state)
 	))
 

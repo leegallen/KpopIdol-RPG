@@ -74,15 +74,23 @@ func _run() -> void:
 	hub.modals.close_modal()
 	hub.switch_room("office")
 
-	# 3. 《大侠立志传》式个人疲劳/信任校验 + 宫崎南焦虑阈值 + 团魂共鸣触发态
+	# 3. 粉丝门槛驱动的品牌主动邀约 + 个人疲劳/信任校验 + 宫崎南焦虑阈值 + 团魂共鸣触发态
+	if not st.gig_offers.is_empty():
+		fails.append("At fans=1000 (<2000), gig_offers should be empty!")
+	st.fans = 6500
+	KpopPrepRules.refresh_gig_offers(st)
+	if st.gig_offers.size() != 2:
+		fails.append("At fans=6500 (>=6000), expected 2 gig offers (open + named), got %d" % st.gig_offers.size())
 	var m0_fat_before: int = int(st.members[0].get("fatigue", 0))
 	var m3_fat_before: int = int(st.members[3].get("fatigue", 0))
-	var gig_res: Dictionary = KpopPrepRules.do_commercial_gig(st, 3)
-	if not bool(gig_res.get("ok", false)) or int(st.members[0].get("fatigue", 0)) != m0_fat_before or int(st.members[3].get("fatigue", 0)) != m3_fat_before + 20:
-		fails.append("Commercial gig should only increase dispatched member's fatigue by +20!")
+	var gig_res: Dictionary = KpopPrepRules.accept_gig_offer(st, 0, 3)
+	if not bool(gig_res.get("ok", false)) or st.gig_offers.size() != 1 or int(st.members[0].get("fatigue", 0)) != m0_fat_before or int(st.members[3].get("fatigue", 0)) != m3_fat_before + 20:
+		fails.append("Accepting brand gig offer failed or violated single-member fatigue/offer-consumption! res=%s" % str(gig_res))
 	KpopPrepRules.add_member_fatigue(st, st.members[3], 50)
 	if not st.mina_anxiety:
 		fails.append("Mina anxiety did not trigger when her personal fatigue >= 70!")
+	st.fans = 1000
+	KpopPrepRules.refresh_gig_offers(st)
 	# 测试团魂共鸣触发态（全员信任 >= 80 且无毒唯失衡）
 	for m in st.members:
 		m["solo_pop"] = 25

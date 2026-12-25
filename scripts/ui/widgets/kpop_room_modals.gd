@@ -112,10 +112,10 @@ func open_member_profile(db: KpopDataLoader, state: KpopRunState, member_idx: in
 		fat, 100, KpopUiStyle.COL_DANGER if fat >= fat_lim - 15 else KpopUiStyle.COL_GOLD
 	))
 	if not is_p:
-		var t_tag: String = " ★金羁绊觉醒" if state.is_member_awakened(mid) else (" ⚠动摇" if trust <= 30 else " (≥80金羁绊)")
+		var t_tag: String = " · 金羁绊" if state.is_member_awakened(mid) else (" · 动摇" if trust <= 30 else " · 默契")
 		info.add_child(_make_meter_row("个人信任 %d / 100%s" % [trust, t_tag], trust, 100, KpopUiStyle.COL_GOLD if trust >= 80 else (KpopUiStyle.COL_DANGER if trust <= 30 else KpopUiStyle.COL_CYAN)))
 	else:
-		info.add_child(KpopUiStyle.make_label("★ 队长本人：3 位队友信任均 ≥80 且无毒唯失衡时自动点亮【团魂共鸣 +400 分】！", 12, KpopUiStyle.COL_GOLD, true))
+		info.add_child(KpopUiStyle.make_label("★ 队长本人：凝聚队友羁绊、平衡队内人气即可激发全团共鸣！", 12, KpopUiStyle.COL_GOLD, true))
 
 	var trait_box := PanelContainer.new()
 	trait_box.add_theme_stylebox_override("panel", KpopUiStyle.make_panel(Color(0.14, 0.12, 0.25, 0.92), KpopUiStyle.COL_VIOLET, 10, 10, 1))
@@ -159,22 +159,13 @@ func open_office_intel(db: KpopDataLoader, state: KpopRunState) -> void:
 		13, KpopUiStyle.COL_TEXT, true
 	))
 
-	var rbars: Dictionary = scfg.get("rival_bars", {})
 	var bar_p := PanelContainer.new()
 	bar_p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel(Color(0.14, 0.12, 0.24, 0.94), KpopUiStyle.COL_PINK, 10, 10, 1))
 	rv.add_child(bar_p)
 	var bvb := VBoxContainer.new()
 	bvb.add_theme_constant_override("separation", 4)
 	bar_p.add_child(bvb)
-	bvb.add_child(KpopUiStyle.make_label(
-		"宿敌三项得分线（目标 %d）：音乐实力 %d  +  舞台表现 %d  +  粉丝宣发 %d" % [
-			int(scfg.get("target_total", 3200)), int(rbars.get("music", 0)), int(rbars.get("stage", 0)), int(rbars.get("promo", 0))
-		], 12, KpopUiStyle.COL_CYAN, true
-	))
-	bvb.add_child(KpopUiStyle.make_label(
-		"全开麦安可底线：全员唱功 ≥ %d（封神均分 ≥ %d）" % [int(scfg.get("encore_min_vocal", 42)), int(scfg.get("encore_god_vocal", 62))],
-		12, KpopUiStyle.COL_GOLD
-	))
+	bvb.add_child(KpopUiStyle.make_label("宿敌赛前情报：具体分数将于打歌终幕现场揭晓，请结合其强弱风格针对备战。", 12, KpopUiStyle.COL_CYAN, true))
 
 	vb.add_child(KpopUiStyle.make_label("🔥 当季流行风口：【%s】  |  下季预告：【%s】" % [
 		db.lookup_trend_name(state.current_trend_id),

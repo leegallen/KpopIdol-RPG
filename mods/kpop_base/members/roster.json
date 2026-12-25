@@ -25,7 +25,7 @@
 			"vocal": 74, "stage": 44, "charm": 48,
 			"solo_pop": 25, "fatigue": 12, "trust": 68, "fatigue_limit": 100,
 			"trait_name": "铁肺救场",
-			"trait_desc": "安可可替 1 名低唱功队友垫音；性格底线：痛恨假唱垫音与黑红炒作（触碰大幅扣信任）。",
+			"trait_desc": "关键时刻能替唱功薄弱的队友稳稳垫音；极其看重舞台真诚，反感假唱与黑红炒作。",
 			"awakened_name": "CD 吞噬者",
 			"specialty": "vocal",
 			"chatter": ["换气点练熟啦!", "高音再稳一点~", "真唱才对得起舞台!"]
@@ -40,7 +40,7 @@
 			"vocal": 38, "stage": 75, "charm": 52,
 			"solo_pop": 25, "fatigue": 14, "trust": 65, "fatigue_limit": 100,
 			"trait_name": "刀群舞引擎",
-			"trait_desc": "舞蹈特长 +7；唱功 38 是安可隐患；金羁绊觉醒后传奇直拍门槛 -8。",
+			"trait_desc": "天生的刀群舞引擎，舞台爆发力惊人，但唱功明显薄弱，需要多加照看。",
 			"awakened_name": "舞台绝对统治",
 			"specialty": "stage",
 			"chatter": ["这拍齐舞超稳!", "再来一遍副歌走位!", "想尽快站上大舞台!"]
@@ -55,7 +55,7 @@
 			"vocal": 46, "stage": 62, "charm": 78,
 			"solo_pop": 25, "fatigue": 12, "trust": 66, "fatigue_limit": 70,
 			"trait_name": "静谧黑天鹅",
-			"trait_desc": "自身疲劳 <70 时单人通告额外 +₩20,000；疲劳 ≥70 触发【镜头焦虑】（金羁绊觉醒放宽至 90）。",
+			"trait_desc": "状态松弛时镜头感极具高奢魅力；内心细腻抗压偏弱，过度劳累容易紧张焦虑。",
 			"awakened_name": "破茧黑天鹅",
 			"specialty": "charm",
 			"chatter": ["在沙发歇一会儿~", "镜头感好像自然多了…", "今晚一起打游戏吗?"]

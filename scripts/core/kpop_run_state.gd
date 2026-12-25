@@ -53,6 +53,7 @@ var b_poach_active: bool = false
 
 var phone_bubbles: Array[Dictionary] = []
 var phone_unread: int = 0
+var gig_offers: Array[Dictionary] = []  # 品牌主动上门邀约箱（需粉丝数/人脉达标才刷出，接完或婉拒即消）
 var recent_event_banner: String = ""
 var comeback: Dictionary = {}
 var season_history: Array[Dictionary] = []

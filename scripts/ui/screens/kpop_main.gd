@@ -149,12 +149,12 @@ func _refresh_hud() -> void:
 	# 极简 3 项公司盘面（统一粉丝指标；个人疲劳与个人信任全部归属各成员自身）
 	_add_pill("⚡ AP %d/%d" % [state.ap, state.get_ap_max(db)], KpopUiStyle.COL_GOLD)
 	_add_pill("₩ %d" % state.funds, KpopUiStyle.COL_GREEN)
-	_add_pill("♥ 粉丝 %d (+%d分)" % [state.fans, mini(2500, int(state.fans / 10))], KpopUiStyle.COL_PINK)
+	_add_pill("♥ 粉丝 %d" % state.fans, KpopUiStyle.COL_PINK)
 	# 纯条件触发型动态徽章（达成/报警才出现）
 	if state.is_team_spirit_active():
-		_add_pill("★ 团魂共鸣 (+400)", KpopUiStyle.COL_GOLD)
+		_add_pill("★ 团魂共鸣", KpopUiStyle.COL_GOLD)
 	if state.controversy >= 50:
-		_add_pill("⚠ 黑红争议 %d" % state.controversy, KpopUiStyle.COL_DANGER)
+		_add_pill("⚠ 舆论争议", KpopUiStyle.COL_DANGER)
 	if state.underdog:
 		_add_pill("⚡ 逆风翻盘", KpopUiStyle.COL_DANGER)
 

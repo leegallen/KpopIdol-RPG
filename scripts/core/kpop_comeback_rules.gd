@@ -301,6 +301,7 @@ static func advance_to_next_season(db: KpopDataLoader, state: KpopRunState) -> v
 	KpopPrepRules.add_all_fatigue(state, -30)
 	KpopPrepRules.roll_season_trends(db, state, state.season)
 	KpopPrepRules.refresh_phone_bubbles(db, state)
+	KpopPrepRules.refresh_gig_offers(state)
 	var scfg: Dictionary = db.get_season_cfg(state.season)
 	state.recent_event_banner = "进入 %s 空白期（2 天）：可找房东朴大叔扩建换车、养人练课，准备好了就立项新歌！" % str(scfg.get("code", ""))
 

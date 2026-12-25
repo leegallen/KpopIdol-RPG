@@ -56,6 +56,7 @@ static func start_new_run(db: KpopDataLoader, state: KpopRunState, group_name: S
 	state.ap_recovered_this_turn = 0
 	state.commute_nap_used_today = false
 	refresh_phone_bubbles(db, state)
+	refresh_gig_offers(state)
 
 
 static func roll_season_trends(db: KpopDataLoader, state: KpopRunState, season_num: int) -> void:
@@ -162,6 +163,7 @@ static func start_song_project(db: KpopDataLoader, state: KpopRunState, genre_id
 	state.ap_recovered_this_turn = 0
 	state.commute_nap_used_today = false
 	refresh_phone_bubbles(db, state)
+	refresh_gig_offers(state)
 
 	var banner_parts: Array[String] = ["📀 新专立项成功【%s × %s】！进入 3 天制作冲刺（D-3）" % [str(g.get("name", "")), str(c.get("name", ""))]]
 	if not combo.is_empty():
@@ -404,6 +406,8 @@ static func do_short_video(db: KpopDataLoader, state: KpopRunState) -> Dictionar
 	var st: Dictionary = state.get_team_stats(0)
 	var fan_gain: int = 1200 + (400 if float(st.get("team_charm", 50.0)) >= 60.0 else 0) + (300 if state.has_expansion("dance_studio") else 0)
 	state.fans += fan_gain
+	if state.gig_offers.is_empty() and state.fans >= 2000:
+		refresh_gig_offers(state)
 	add_all_fatigue(state, 10)
 	var fl: Array[String] = ["粉丝 +%d" % fan_gain, "全员疲劳 +10"]
 	var t_str: String = "弘大街头 · 短视频实战营业"
@@ -441,34 +445,103 @@ static func do_short_video(db: KpopDataLoader, state: KpopRunState) -> Dictionar
 	return res
 
 
-static func do_commercial_gig(state: KpopRunState, member_idx: int) -> Dictionary:
-	if state.phase != "prep" or state.ap < 2:
-		return {"ok": false, "err": "单人商业通告需要 2 AP。"}
-	var idx: int = clampi(member_idx, 0, state.members.size() - 1)
-	state.ap -= 2
+static func refresh_gig_offers(state: KpopRunState) -> void:
+	# 品牌商业通告严格由「粉丝数 / 主编人脉」触发上门邀约，不再随时无限接单！
+	state.gig_offers.clear()
+	var ed_rk: int = int(state.npc_ranks.get("kpop_base:npc_editor", 0))
+	if state.fans < 2000 and ed_rk < 1:
+		return
+
+	var seed_v: int = state.season * 17 + state.prep_days_left * 7 + (1 if state.is_production() else 0)
+	var style_bonus: int = 20000 if state.has_expansion("styling_room") else 0
+
+	var open_pool: Array = [
+		{"brand": "弘大独立潮牌 · 街拍快闪", "req_attr": "charm", "req_cn": "魅力", "req_val": 50, "pay": 55000 + style_bonus, "fans": 600, "bg": "hongdae_street"},
+		{"brand": "校园音乐节 · 饮品推广", "req_attr": "stage", "req_cn": "舞台", "req_val": 50, "pay": 60000 + style_bonus, "fans": 700, "bg": "hongdae_street"},
+		{"brand": "首尔电台 · 午夜清唱嘉宾", "req_attr": "vocal", "req_cn": "唱功", "req_val": 50, "pay": 60000 + style_bonus, "fans": 700, "bg": "broadcast_hall"}
+	]
+	var pick1: Dictionary = (open_pool[seed_v % open_pool.size()] as Dictionary).duplicate(true)
+	pick1["kind"] = "open"
+	pick1["target_idx"] = -1
+	pick1["ap_cost"] = 2
+	state.gig_offers.append(pick1)
+
+	if state.fans >= 6000 or ed_rk >= 2:
+		var is_lux: bool = (state.fans >= 15000 or ed_rk >= 2)
+		var target_idx: int = 3 if is_lux else (1 + (seed_v % 3))
+		target_idx = clampi(target_idx, 0, state.members.size() - 1)
+		var tm: Dictionary = state.members[target_idx]
+		var offer2: Dictionary = {
+			"kind": "named",
+			"target_idx": target_idx,
+			"target_name": str(tm.get("name", "")),
+			"brand": "清潭洞高奢美妆 · 全球封面" if is_lux else "江南人气服饰 · 单人画报",
+			"req_attr": "charm" if is_lux else "stage",
+			"req_cn": "指名",
+			"req_val": 0,
+			"pay": (120000 if is_lux else 85000) + style_bonus,
+			"fans": 1200 if is_lux else 900,
+			"bg": "cheongdam_lounge" if is_lux else "hongdae_street",
+			"ap_cost": 2
+		}
+		state.gig_offers.append(offer2)
+
+
+static func accept_gig_offer(state: KpopRunState, offer_idx: int, member_idx: int) -> Dictionary:
+	if state.phase != "prep" or offer_idx < 0 or offer_idx >= state.gig_offers.size():
+		return {"ok": false, "err": "该品牌邀约已过期。"}
+	var offer: Dictionary = state.gig_offers[offer_idx]
+	var cost_ap: int = int(offer.get("ap_cost", 2))
+	if state.ap < cost_ap:
+		return {"ok": false, "err": "接下商业通告需要 %d AP。" % cost_ap}
+	var idx: int = int(offer.get("target_idx", -1))
+	if idx < 0:
+		idx = clampi(member_idx, 0, state.members.size() - 1)
 	var m: Dictionary = state.members[idx]
+	var req_attr: String = str(offer.get("req_attr", ""))
+	var req_val: int = int(offer.get("req_val", 0))
+	if str(offer.get("kind", "")) == "open" and req_val > 0 and int(m.get(req_attr, 0)) < req_val:
+		return {"ok": false, "err": "%s 的%s未达到 %d 门槛，请换其他达标成员！" % [str(m.get("name", "")), str(offer.get("req_cn", "")), req_val]}
+
+	state.ap -= cost_ap
 	var mid: String = str(m.get("id", ""))
 	var cur_fat: int = int(m.get("fatigue", 10))
-	var pay: int = 50000 + int(m.get("charm", 45)) * 500
-	if mid == "kpop_base:m3_visual" and cur_fat < 70 and not state.mina_anxiety: pay += 20000
-	if state.has_expansion("styling_room"): pay += 20000
+	var pay: int = int(offer.get("pay", 60000))
+	if mid == "kpop_base:m3_visual" and cur_fat < 70 and not state.mina_anxiety:
+		pay += 20000
+	var fan_add: int = int(offer.get("fans", 600))
 	state.funds += pay
-	state.fans += 600
+	state.fans += fan_add
 	m["solo_pop"] = int(m.get("solo_pop", 25)) + 15
 	var trust_note: String = ""
 	if mid == "kpop_base:m3_visual" and cur_fat >= 70:
 		add_member_trust(m, -10)
-		trust_note = "（疲惫强派通告，宫崎南信任 -10）"
+		trust_note = "（疲惫强接通告，宫崎南信任 -10）"
 	add_member_fatigue(state, m, 20)
+	state.gig_offers.remove_at(offer_idx)
 	return {
 		"ok": true, "scene_kind": "commercial",
-		"bg_key": "cheongdam_lounge" if state.transport_tier >= 2 else "hongdae_street", "use_commute": true,
-		"title": "单人商业通告 · %s" % str(m.get("name", "")),
-		"subtitle": "闪光灯咔嚓不断，顺利拿下品牌通告！" + trust_note,
+		"bg_key": str(offer.get("bg", "hongdae_street")), "use_commute": true,
+		"title": "%s · %s 出镜" % [str(offer.get("brand", "商业通告")), str(m.get("name", ""))],
+		"subtitle": "品牌方非常满意成片表现，顺利结清通告费！" + trust_note,
 		"emoji": "₩", "member_indices": [idx],
-		"floats": ["资金 +₩%d" % pay, "粉丝 +600", "%s 疲劳 +20（队友不累）" % str(m.get("name", ""))],
+		"floats": ["资金 +₩%d" % pay, "粉丝 +%d" % fan_add, "%s 疲劳 +20（队友不累）" % str(m.get("name", ""))],
 		"unlock_banner": ""
 	}
+
+
+static func decline_gig_offer(state: KpopRunState, offer_idx: int) -> String:
+	if offer_idx < 0 or offer_idx >= state.gig_offers.size():
+		return ""
+	var bname: String = str(state.gig_offers[offer_idx].get("brand", "品牌邀约"))
+	state.gig_offers.remove_at(offer_idx)
+	return "已礼貌婉拒【%s】邀约（不扣 AP 与好感）。" % bname
+
+
+static func do_commercial_gig(state: KpopRunState, member_idx: int) -> Dictionary:
+	if not state.gig_offers.is_empty():
+		return accept_gig_offer(state, 0, member_idx)
+	return {"ok": false, "err": "当前暂无品牌上门邀约（需粉丝 ≥ 2,000 或提升主编好感）。"}
 
 
 static func do_bbq_rest(state: KpopRunState) -> Dictionary:
@@ -649,6 +722,7 @@ static func end_prep_turn(db: KpopDataLoader, state: KpopRunState) -> String:
 			state.ap = maxi(1, state.get_ap_max(db) - next_ap_pen)
 			state.ap_recovered_this_turn = 0; state.commute_nap_used_today = false
 			refresh_phone_bubbles(db, state)
+			refresh_gig_offers(state)
 			state.recent_event_banner = banner if banner != "" else ("空白期第 2 天：可随时在办公室提前立项新歌！")
 	else:
 		if state.prep_days_left <= 0:
@@ -672,5 +746,6 @@ static func end_prep_turn(db: KpopDataLoader, state: KpopRunState) -> String:
 			state.ap = maxi(1, state.get_ap_max(db) - next_ap_pen)
 			state.ap_recovered_this_turn = 0; state.commute_nap_used_today = false
 			refresh_phone_bubbles(db, state)
+			refresh_gig_offers(state)
 			state.recent_event_banner = banner if banner != "" else ("制作冲刺 D-%d：去练习室/弘大给本季新歌继续灌分！" % state.prep_days_left)
 	return state.recent_event_banner
