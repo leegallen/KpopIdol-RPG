@@ -280,22 +280,22 @@ func open_property_office(db: KpopDataLoader, state: KpopRunState) -> void:
 	lv.alignment = BoxContainer.ALIGNMENT_CENTER
 	lv.add_theme_constant_override("separation", 6)
 	head_h.add_child(lv)
-	lv.add_child(KpopUiStyle.make_label("「房租大叔给你们缓着！趁着空白期手头宽裕，要换保姆车还是砸墙扩建功能间，大叔立马安排！」", 12, KpopUiStyle.COL_GOLD, true))
+	lv.add_child(KpopUiStyle.make_label("「小姑娘们尽管放心拼！手头宽裕想换保姆车或者砸墙扩建功能间，来找大叔立马安排！」", 12, KpopUiStyle.COL_GOLD, true))
 	lv.add_child(KpopUiStyle.make_label(
-		"🚐 当前座驾：【%s】（每周 %d AP · 每周首次外出车内补觉）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 4))],
+		"🚐 当前座驾：【%s】（每周 %d AP · 每周首次外出车内补觉）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 2))],
 		12, KpopUiStyle.COL_CYAN, true
 	))
 
 	# 座驾升级直购按钮
 	var tst: Dictionary = KpopComebackRules.get_next_transport_status(db, state)
 	if bool(tst.get("maxed", false)):
-		lv.add_child(KpopUiStyle.make_label("✓ 已配备顶配星空保姆车（6 AP 满配）", 12, KpopUiStyle.COL_GREEN))
+		lv.add_child(KpopUiStyle.make_label("✓ 已配备顶配星空保姆车（4 AP 满配）", 12, KpopUiStyle.COL_GREEN))
 	else:
 		var ncfg: Dictionary = tst.get("cfg", {})
 		var can_t: bool = can_shop and bool(tst.get("can_buy", false))
 		var tbtn := Button.new()
 		tbtn.text = "🚐 升级【%s】(₩%d · AP升至%d)%s" % [
-			str(ncfg.get("name", "")), int(tst.get("cost", 0)), int(ncfg.get("ap_max", 5)),
+			str(ncfg.get("name", "")), int(tst.get("cost", 0)), int(ncfg.get("ap_max", 3)),
 			"" if can_t else (" — " + (str(tst.get("reason", "")) if can_shop else "仅空白期可换车"))
 		]
 		tbtn.custom_minimum_size = Vector2(0, 36)

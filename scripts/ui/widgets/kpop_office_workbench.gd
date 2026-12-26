@@ -61,19 +61,20 @@ func _build_project_card(db: KpopDataLoader, state: KpopRunState) -> PanelContai
 	if state.is_offseason():
 		vb.add_child(KpopUiStyle.make_label("📅 自由空白期（第 %d / 52 周 · 距年末大赏余 %d 周）" % [state.current_week, state.get_weeks_to_daesang()], 15, KpopUiStyle.COL_GOLD))
 		var hi_note: String = ""
-		if state.weeks_since_release >= 5:
+		if state.songs_released >= 1 and state.weeks_since_release >= 5:
 			hi_note = "\n💬 已有 %d 周未发新歌，粉丝开始期待下一次回归了！" % state.weeks_since_release
 		vb.add_child(KpopUiStyle.make_label(
-			"自由安排外训、短视频、品牌邀约或扩建换车，随时自行决定发歌时机！\n本年已发行 %d 首主打歌 · 拿下 %d 次打歌一位（每 4 周缴纳房租 ₩15,000）。%s" % [
+			"自由安排外训、短视频、品牌邀约或扩建换车，随时自行决定发歌时机！\n本年已发行 %d 首主打歌 · 拿下 %d 次打歌一位。%s" % [
 				state.songs_released, state.wins_count, hi_note
 			], 12, KpopUiStyle.COL_TEXT, true
 		))
 		var sp := Control.new()
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vb.add_child(sp)
-		var can_start: bool = state.current_week <= KpopRunState.MAX_WEEKS - 3
+		var eff_start_w: int = state.current_week + (1 if state.ap < state.get_ap_max(db) else 0)
+		var can_start: bool = eff_start_w <= KpopRunState.MAX_WEEKS - 5
 		var go := Button.new()
-		go.text = "🚀 立项制作第 %d 首主打歌（3 周制作 ➔ 3 周打歌）" % (state.songs_released + 1) if can_start else "⏳ 临近年末大赏（剩余不足 4 周，专注冲刺收尾）"
+		go.text = "🚀 立项制作第 %d 首主打歌（3 周制作 ➔ 3 周打歌）" % (state.songs_released + 1) if can_start else "⏳ 临近年末大赏（剩余不足 6 周，专注冲刺收尾）"
 		go.custom_minimum_size = Vector2(0, 44)
 		go.disabled = not can_start
 		KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, can_start, 12)

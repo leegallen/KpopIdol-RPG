@@ -216,7 +216,7 @@ func _setup_city_world() -> void:
 	var tcfg: Dictionary = _db.get_transport_cfg(_state.transport_tier)
 	var nap_r: int = int(tcfg.get("commute_nap_recovery", 0))
 	var nap_s: String = (" · 每周首次通勤补觉") if nap_r > 0 else ""
-	_room_lbl.text = "🚐 首尔外出目的地（座驾：%s · %d AP/周%s）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 4)), nap_s]
+	_room_lbl.text = "🚐 首尔外出目的地（座驾：%s · %d AP/周%s）" % [str(tcfg.get("name", "")), int(tcfg.get("ap_max", 2)), nap_s]
 	room_stage.configure_room("hongdae_street", PackedVector2Array(), {})
 
 	var dim := ColorRect.new()

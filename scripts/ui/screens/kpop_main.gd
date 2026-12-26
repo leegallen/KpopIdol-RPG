@@ -112,7 +112,7 @@ func _build_root_shell() -> void:
 	_tooltip.offset_right = 240.0
 	_tooltip.offset_top = 56.0
 	add_child(_tooltip)
-	_tooltip.bind_control(_date_btn, "📅 展开全年 52 周日程表 [C]", "查看全年四季进度、房租周期与年末演艺大赏倒计时", "", KpopUiStyle.COL_PINK)
+	_tooltip.bind_control(_date_btn, "📅 展开全年 52 周日程表 [C]", "查看全年四季进度、换季风口与年末演艺大赏倒计时", "", KpopUiStyle.COL_PINK)
 
 	_toast_lbl = KpopUiStyle.make_label("", 13, KpopUiStyle.COL_DANGER)
 	_toast_lbl.anchor_left = 0.5

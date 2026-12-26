@@ -96,7 +96,9 @@ func refresh() -> void:
 			_build_act3()
 			_populate_hand_cards(3)
 		"season_end":
-			_header_lbl.text = "✨ %s 季末休整（座驾按季解锁 · 工作室每季限施工 1 间）" % str(scfg.get("code", ""))
+			var chart_s: int = int(cb.get("chart_season", _state.season))
+			var c_scfg: Dictionary = _db.get_season_cfg(chart_s)
+			_header_lbl.text = "📊 %s 打歌收官 · TOP 10 榜单结算" % str(c_scfg.get("code", ""))
 			_build_season_end()
 		"ending":
 			_header_lbl.text = "👑 年度终章 · 结局结算"
@@ -171,8 +173,28 @@ func _build_project_setup() -> void:
 		mb_b.pressed.connect(func() -> void: _sel_center = ic; refresh())
 		mr.add_child(mb_b)
 
+	if _state.ap < _state.get_ap_max(_db):
+		vb.add_child(KpopUiStyle.make_label("💡 本周已安排行程，确认立项将直接进入第 %d 周开启新专 3 周制作冲刺。" % mini(_state.current_week + 1, KpopRunState.MAX_WEEKS), 12, KpopUiStyle.COL_SUB, true))
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 12)
+	vb.add_child(btn_row)
+
+	var back_b := Button.new()
+	back_b.text = "← 返回办公室"
+	back_b.custom_minimum_size = Vector2(160, 50)
+	back_b.add_theme_font_size_override("font_size", 15)
+	KpopUiStyle.style_button(back_b, KpopUiStyle.COL_SUB, false, 14)
+	back_b.pressed.connect(func() -> void:
+		_tooltip.hide_hint()
+		_state.phase = "prep"
+		state_changed.emit("")
+	)
+	btn_row.add_child(back_b)
+
 	var go := Button.new()
 	go.text = "📀  确认立项 · 开启 3 周新歌制作冲刺！"
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.custom_minimum_size = Vector2(0, 50)
 	go.add_theme_font_size_override("font_size", 16)
 	KpopUiStyle.style_button(go, KpopUiStyle.COL_PINK, true, 14)
@@ -181,7 +203,7 @@ func _build_project_setup() -> void:
 		KpopPrepRules.start_song_project(_db, _state, _sel_genre, _sel_concept, _sel_center)
 		state_changed.emit("")
 	)
-	vb.add_child(go)
+	btn_row.add_child(go)
 
 
 func _build_act1() -> void:
@@ -222,7 +244,7 @@ func _build_act1() -> void:
 	nx.custom_minimum_size = Vector2(0, 44)
 	KpopUiStyle.style_button(nx, KpopUiStyle.COL_CYAN, true, 12)
 	nx.pressed.connect(func() -> void:
-		KpopComebackRules.advance_comeback_act(_state)
+		KpopComebackRules.advance_comeback_act(_state, _db)
 		state_changed.emit("")
 	)
 	_body_box.add_child(nx)
@@ -262,7 +284,7 @@ func _build_act2() -> void:
 	nx.disabled = (chosen == "")
 	KpopUiStyle.style_button(nx, KpopUiStyle.COL_PINK, true, 12)
 	nx.pressed.connect(func() -> void:
-		KpopComebackRules.advance_comeback_act(_state)
+		KpopComebackRules.advance_comeback_act(_state, _db)
 		state_changed.emit("")
 	)
 	_body_box.add_child(nx)
@@ -364,7 +386,8 @@ func _build_season_end() -> void:
 	var rec: Dictionary = _state.comeback.get("result", {})
 	var won: bool = bool(rec.get("won", false))
 	var rank: int = int(rec.get("rank", 10))
-	var scfg: Dictionary = _db.get_season_cfg(_state.season)
+	var chart_s: int = int(_state.comeback.get("chart_season", _state.season))
+	var scfg: Dictionary = _db.get_season_cfg(chart_s)
 
 	var res_p := PanelContainer.new()
 	res_p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel(
@@ -433,55 +456,11 @@ func _build_season_end() -> void:
 		var me: Dictionary = ranking[rank - 1]
 		cvb.add_child(KpopUiStyle.make_label("…… 第 %d 位：%s —— %d 分" % [rank, str(me.get("name", "")), int(me.get("score", 0))], 13, KpopUiStyle.COL_GOLD))
 
-	var up_p := PanelContainer.new()
-	up_p.add_theme_stylebox_override("panel", KpopUiStyle.make_panel())
-	_body_box.add_child(up_p)
-	var uvb := VBoxContainer.new()
-	uvb.add_theme_constant_override("separation", 10)
-	up_p.add_child(uvb)
-
-	uvb.add_child(KpopUiStyle.make_label("🚐 座驾升级（提升每周 AP + 解锁新地图区域 + 底栏外出图标同步进化！）", 14, KpopUiStyle.COL_CYAN))
-	var tst: Dictionary = KpopComebackRules.get_next_transport_status(_db, _state)
-	if bool(tst.get("maxed", false)):
-		uvb.add_child(KpopUiStyle.make_label("✓ 已配备定制顶配保姆车（6 AP 满配）", 13, KpopUiStyle.COL_GOLD))
-	else:
-		var tcfg: Dictionary = tst.get("cfg", {})
-		var can_t: bool = bool(tst.get("can_buy", false))
-		var tbtn := Button.new()
-		tbtn.text = "升级【%s】 (₩%d · AP 升至 %d)%s" % [str(tcfg.get("name", "")), int(tst.get("cost", 0)), int(tcfg.get("ap_max", 5)), "" if can_t else " — " + str(tst.get("reason", ""))]
-		tbtn.custom_minimum_size = Vector2(0, 42)
-		tbtn.disabled = not can_t
-		KpopUiStyle.style_button(tbtn, KpopUiStyle.COL_CYAN, can_t, 10)
-		_tooltip.bind_control(tbtn, str(tcfg.get("name", "")), str(tcfg.get("desc", "")), "", KpopUiStyle.COL_CYAN)
-		tbtn.pressed.connect(func() -> void: state_changed.emit(KpopComebackRules.buy_transport_upgrade(_db, _state)))
-		uvb.add_child(tbtn)
-
-	var built_s: int = _state.expansions_built_this_season
-	uvb.add_child(KpopUiStyle.make_label("🏠 工作室扩建（整局限 %d/2 间 · 本季额度 %d/1 · 完工后自动长出底栏图标！）" % [_state.expansions.size(), built_s], 14, KpopUiStyle.COL_PINK))
-	var erow := HBoxContainer.new()
-	erow.add_theme_constant_override("separation", 10)
-	uvb.add_child(erow)
-	for ex in _db.expansions:
-		var eid: String = str(ex.get("id", ""))
-		var owned: bool = _state.has_expansion(eid)
-		var cost: int = int(ex.get("cost", 65000))
-		var can_b: bool = (not owned) and (built_s < 1) and (_state.expansions.size() < KpopRunState.EXPANSION_SLOT_LIMIT) and (_state.funds >= cost)
-		var ebtn := Button.new()
-		ebtn.text = "%s %s\n%s" % [str(ex.get("icon", "🏠")), str(ex.get("name", "")), "✓ 已完工" if owned else "₩%d" % cost]
-		ebtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ebtn.custom_minimum_size = Vector2(0, 56)
-		ebtn.disabled = not can_b
-		KpopUiStyle.style_button(ebtn, KpopUiStyle.COL_GOLD if owned else KpopUiStyle.COL_PINK, owned or can_b, 10)
-		_tooltip.bind_control(ebtn, str(ex.get("name", "")), str(ex.get("desc", "")), "每季最多施工 1 间，完工后底栏长出专属功能间图标", KpopUiStyle.COL_PINK)
-		ebtn.pressed.connect(func() -> void:
-			_tooltip.hide_hint()
-			state_changed.emit(KpopComebackRules.buy_expansion(_db, _state, eid))
-		)
-		erow.add_child(ebtn)
+	_body_box.add_child(KpopUiStyle.make_label("💡 提示：升级保姆车与扩建工作室请回到空白期后，前往「首尔外出 ➔ 大楼物业与车行」找朴大叔办理。", 12, KpopUiStyle.COL_SUB, true))
 
 	var next_s := Button.new()
-	var to_daesang: bool = (_state.current_week + 3 > KpopRunState.MAX_WEEKS)
-	next_s.text = "👑 前往第 52 周 · 年末演艺大赏颁奖典礼！ ➔" if to_daesang else "打歌收官 · 回到自由空白期（进入第 %d / 52 周） ➔" % (_state.current_week + 3)
+	var to_daesang: bool = (_state.current_week + 1 > KpopRunState.MAX_WEEKS)
+	next_s.text = "👑 前往第 52 周 · 年末演艺大赏颁奖典礼！ ➔" if to_daesang else "打歌收官 · 回到自由空白期（进入第 %d / 52 周） ➔" % (_state.current_week + 1)
 	next_s.custom_minimum_size = Vector2(0, 48)
 	KpopUiStyle.style_button(next_s, KpopUiStyle.COL_GOLD, true, 12)
 	next_s.pressed.connect(func() -> void:

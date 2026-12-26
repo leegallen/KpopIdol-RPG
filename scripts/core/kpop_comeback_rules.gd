@@ -111,11 +111,15 @@ static func play_strategy_card(db: KpopDataLoader, state: KpopRunState, hand_idx
 	return ""
 
 
-static func advance_comeback_act(state: KpopRunState) -> void:
+static func advance_comeback_act(state: KpopRunState, db: KpopDataLoader = null) -> void:
 	var cb: Dictionary = state.comeback
 	var cur_act: int = int(cb.get("act", 1))
 	cb["active_double"] = bool(cb.get("next_act_double", false))
 	cb["next_act_double"] = false
+	if cur_act == 1 or cur_act == 2:
+		state.current_week = mini(state.current_week + 1, KpopRunState.MAX_WEEKS)
+		if state.sync_season_from_week() and db != null:
+			KpopPrepRules.roll_season_trends(db, state, state.season)
 	if cur_act == 1:
 		cb["act"] = 2; state.phase = "act2"
 	elif cur_act == 2:
@@ -183,7 +187,8 @@ static func compute_score_breakdown(db: KpopDataLoader, state: KpopRunState) -> 
 
 	var total: int = maxi(0, music + stage + promo + extra_total)
 
-	var scfg: Dictionary = db.get_season_cfg(state.season)
+	var chart_s: int = int(cb.get("chart_season", state.season))
+	var scfg: Dictionary = db.get_season_cfg(chart_s)
 	var rbars_raw: Dictionary = scfg.get("rival_bars", {})
 	var asc_add: int = state.ascension * 100
 	var r_music: int = int(rbars_raw.get("music", 1000)) + asc_add
@@ -203,8 +208,9 @@ static func compute_score_breakdown(db: KpopDataLoader, state: KpopRunState) -> 
 static func resolve_act3_and_encore(db: KpopDataLoader, state: KpopRunState) -> Dictionary:
 	var res: Dictionary = compute_score_breakdown(db, state)
 	var player_total: int = int(res["total"])
-	var scfg: Dictionary = db.get_season_cfg(state.season)
 	var cb: Dictionary = state.comeback
+	var chart_s: int = int(cb.get("chart_season", state.season))
+	var scfg: Dictionary = db.get_season_cfg(chart_s)
 	var ts: Dictionary = state.get_team_stats(int(cb.get("center_idx", 0)))
 	var asc_add: int = state.ascension * 300
 	var r_nerf: int = int(cb.get("rival_nerf", 0))
@@ -320,7 +326,7 @@ static func resolve_act3_and_encore(db: KpopDataLoader, state: KpopRunState) -> 
 
 static func get_next_transport_status(db: KpopDataLoader, state: KpopRunState) -> Dictionary:
 	var next_tier: int = state.transport_tier + 1
-	if next_tier > 2: return {"can_buy": false, "maxed": true, "reason": "已达顶配保姆车（6 AP/周）"}
+	if next_tier > 2: return {"can_buy": false, "maxed": true, "reason": "已达顶配保姆车（4 AP/周）"}
 	var cfg: Dictionary = db.get_transport_cfg(next_tier)
 	var min_s: int = int(cfg.get("min_season_end", 1))
 	var cost: int = int(cfg.get("cost", 75000))
@@ -354,8 +360,8 @@ static func buy_expansion(db: KpopDataLoader, state: KpopRunState, exp_id: Strin
 
 
 static func advance_to_next_season(db: KpopDataLoader, state: KpopRunState) -> void:
-	# 结束 3 周打歌活动：推进 3 周真实时间，若跨越第 52 周直接进入年末演艺大赏结算，否则回到自由空白期！
-	state.current_week += 3
+	# 打歌第 1/2 周已在 advance_comeback_act 逐周推进，此处收官推进第 3 周（+1 周）；若超过第 52 周则进入年末大赏！
+	state.current_week += 1
 	if state.current_week > KpopRunState.MAX_WEEKS:
 		state.current_week = KpopRunState.MAX_WEEKS
 		trigger_year_end_daesang(state)

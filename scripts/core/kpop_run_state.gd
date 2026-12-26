@@ -7,7 +7,6 @@ const META_PATH := "user://kpop_meta_profile.json"
 const HAND_LIMIT := 6
 const EXPANSION_SLOT_LIMIT := 2
 const MAX_WEEKS := 52
-const RENT_PER_MONTH := 15000
 
 var group_name: String = "NOVA-4"
 var ascension: int = 0
@@ -19,12 +18,12 @@ var phase: String = "title"
 # prep_stage: offseason (自由空白期，无强制发歌死线) | production (立项后 3 周制作冲刺)
 var prep_stage: String = "offseason"
 var prep_days_left: int = 0        # 制作期剩余周数 (3->1)；空白期为 0（不限周数）
-var weeks_since_release: int = 0   # 距上次发歌已过周数（超过 6 周开始温和掉粉催回归）
+var weeks_since_release: int = 0   # 距上次发歌已过周数（出道后超过 6 周开始温和掉粉催回归）
 var songs_released: int = 0        # 本年已发行主打歌首数（随发歌数自然领悟新概念/高阶曲风）
 var best_song_score: int = 0       # 本年最高单曲打歌总分（年末大赏结算参考）
 var best_rank: int = 99            # 本年历史最好榜单名次
 
-var ap: int = 4
+var ap: int = 2
 var ap_recovered_this_turn: int = 0
 var commute_nap_used_today: bool = false
 
@@ -35,7 +34,7 @@ var controversy: int = 0
 var underdog: bool = false
 var wins_count: int = 0
 
-var transport_tier: int = 0        # 0=地铁(4AP/周) | 1=二手保姆车(5AP/周) | 2=顶配保姆车(6AP/周)
+var transport_tier: int = 0        # 0=地铁(2AP/周) | 1=二手保姆车(3AP/周) | 2=顶配保姆车(4AP/周)
 var expansions: Array[String] = [] # 整局限 2 间，每季最多施工 1 间
 var expansions_built_this_season: int = 0
 var last_expansion_season: int = 0
@@ -137,7 +136,7 @@ func is_production() -> bool:
 
 
 func get_ap_max(db: KpopDataLoader) -> int:
-	return int(db.get_transport_cfg(transport_tier).get("ap_max", 4))
+	return int(db.get_transport_cfg(transport_tier).get("ap_max", 2))
 
 
 func has_expansion(exp_id: String) -> bool:

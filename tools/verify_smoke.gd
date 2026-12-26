@@ -134,29 +134,38 @@ func _run() -> void:
 	if st.ap_recovered_this_turn != 1:
 		fails.append("BBQ +1 AP/turn hard cap violated")
 
-	# 5. 全年 52 周自由模拟经营闭环（空白期自由不强制立项 + 月租 + 自选立项 3 周制作 + 3 周打歌 TOP 10 榜 + 第 52 周末大赏结局）
-	# A. 验证空白期自由推进 5 周不会强行跳立项，且第 4 周末会扣除房租
-	var funds_before_rent: int = st.funds
-	for _w in range(4):
+	# 5. 全年 52 周自由模拟经营闭环（无强制房租 + 未出道不掉粉 + 防白嫖 AP 立项 + 打歌逐周推进 + 第 52 周末大赏）
+	if st.get_ap_max(db) != 2:
+		fails.append("Subway tier 0 ap_max expected 2 for 52-week pacing, got %d" % st.get_ap_max(db))
+	# A. 验证空白期未出道推进 7 周不会强行跳立项、不会扣房租、也不会触发“未发歌掉粉”
+	var funds_before_skip: int = st.funds
+	var fans_before_skip: int = st.fans
+	for _w in range(7):
 		KpopPrepRules.end_prep_turn(db, st)
-	if st.phase != "prep" or st.prep_stage != "offseason" or st.current_week != 5:
-		fails.append("Offseason should remain free after 4 weeks! phase=%s stage=%s week=%d" % [st.phase, st.prep_stage, st.current_week])
-	if st.funds != funds_before_rent - KpopRunState.RENT_PER_MONTH:
-		fails.append("Monthly rent was not deducted after week 4! before=%d after=%d" % [funds_before_rent, st.funds])
+	if st.phase != "prep" or st.prep_stage != "offseason" or st.current_week != 8:
+		fails.append("Offseason should remain free after 7 weeks! phase=%s stage=%s week=%d" % [st.phase, st.prep_stage, st.current_week])
+	if st.funds != funds_before_skip or st.fans != fans_before_skip:
+		fails.append("Pre-debut offseason should have zero rent deduction and zero hiatus fan decay! funds %d->%d fans %d->%d" % [funds_before_skip, st.funds, fans_before_skip, st.fans])
 
-	# B. 验证外训、短视频、自由立项发 3 首主打歌 + 跨季扩建换车 + 推进至第 52 周年末大赏！
+	# B. 验证外训、短视频、防白嫖 AP 立项发 3 首主打歌 + 跨季扩建换车 + 逐周推进打歌至第 52 周年末大赏！
 	for s_idx in range(3):
 		if s_idx == 0:
 			var crs_res: Dictionary = KpopPrepRules.do_course(db, st, "vocal")
 			if not bool(crs_res.get("ok", false)) or not bool(crs_res.get("use_commute", false)):
 				fails.append("External vocal teacher should succeed and trigger use_commute!")
 			var sv_res: Dictionary = KpopPrepRules.do_short_video(db, st)
-			if not bool(sv_res.get("ok", false)) or int(st.course_progress.get("charm", 0)) < 50:
-				fails.append("Off-season short video should advance charm inspiration progress!")
-		# 玩家自主点办公室立项 -> project_setup -> start_song_project
+			if not bool(sv_res.get("ok", false)) or int(st.course_progress.get("charm", 0)) != 25:
+				fails.append("Off-season short video should advance charm inspiration progress by 25! got %d" % int(st.course_progress.get("charm", 0)))
+		# 玩家自主点办公室立项 -> project_setup -> start_song_project（首首已耗 AP，验证立项顺延 1 周不白嫖！）
+		var w_before_kick: int = st.current_week
+		var ap_spent_before_kick: bool = st.ap < st.get_ap_max(db)
 		st.phase = "project_setup"
 		main._render_phase()
 		KpopPrepRules.start_song_project(db, st, st.unlocked_genres[0], st.unlocked_concepts[0], 0)
+		if ap_spent_before_kick and st.current_week != w_before_kick + 1:
+			fails.append("Kickoff after spending AP should advance week +1 instead of refilling AP on same week!")
+		if (not ap_spent_before_kick) and st.current_week != w_before_kick:
+			fails.append("Kickoff at start of fresh week should stay on same week!")
 		main._render_phase()
 		var before_m: int = int(st.song_project.get("music", 0))
 		var prod_res: Dictionary = KpopPrepRules.do_practice_station(db, st, "vocal")
@@ -169,6 +178,7 @@ func _run() -> void:
 			fails.append("Song %d failed to enter ceremony phase!" % (s_idx + 1))
 			break
 		st.phase = "act1"
+		var w_act1: int = st.current_week
 		main._render_phase()
 		var live_cut: Dictionary = KpopComebackRules.launch_act1_stage(db, st)
 		if not bool(live_cut.get("ok", false)):
@@ -180,10 +190,14 @@ func _run() -> void:
 				var before_sl: int = int(st.comeback.get("slots_left", 0))
 				if KpopComebackRules.play_strategy_card(db, st, ch_i) != "" or int(st.comeback.get("slots_left", 0)) != before_sl + 1:
 					fails.append("Week 1 charge card failed net +1 slot")
-		KpopComebackRules.advance_comeback_act(st)
+		KpopComebackRules.advance_comeback_act(st, db)
+		if st.current_week != mini(w_act1 + 1, KpopRunState.MAX_WEEKS):
+			fails.append("Comeback Act 1->2 did not advance current_week by 1!")
 		main._render_phase()
 		KpopComebackRules.choose_act2_boost(st, "fansign")
-		KpopComebackRules.advance_comeback_act(st)
+		KpopComebackRules.advance_comeback_act(st, db)
+		if st.current_week != mini(w_act1 + 2, KpopRunState.MAX_WEEKS):
+			fails.append("Comeback Act 2->3 did not advance current_week by 1!")
 		main._render_phase()
 		if s_idx == 0:
 			st.hand.append("kpop_base:card_tease_charge")
@@ -230,7 +244,7 @@ func _run() -> void:
 	main._render_phase()
 	if st.phase != "ending" or str(st.final_ending.get("title", "")) == "" or st.songs_released != 3:
 		fails.append("52-week Year-End Daesang evaluation failed! phase=%s week=%d songs=%d" % [st.phase, st.current_week, st.songs_released])
-	print("[2] Full 52-week free-form simulation (3 songs, TOP 10 chart, monthly rent, Year-End Daesang) verified: %s" % str(st.final_ending.get("title", "")))
+	print("[2] Full 52-week free-form simulation (no rent, 2->3->4 AP, 3 songs, TOP 10 chart, Year-End Daesang) verified: %s" % str(st.final_ending.get("title", "")))
 
 	if had_meta:
 		var mf: FileAccess = FileAccess.open(KpopRunState.META_PATH, FileAccess.WRITE)

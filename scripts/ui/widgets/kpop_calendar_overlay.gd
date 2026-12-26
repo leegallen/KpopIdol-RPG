@@ -110,10 +110,10 @@ func open_calendar(db: KpopDataLoader, state: KpopRunState) -> void:
 		var is_past: bool = wi < cur_w
 		var is_today: bool = wi == cur_w
 		var is_daesang: bool = (wi == KpopRunState.MAX_WEEKS)
-		var is_rent: bool = (wi % 4 == 0)
-		var tag_s: String = "👑 大赏" if is_daesang else ("🏠 房租" if is_rent else "W%d" % wi)
-		var t1: String = "年末演艺大赏!" if is_daesang else ("新专制作中" if (is_today and state.is_production()) else ("回归打歌周!" if (is_today and state.phase != "prep") else "自由安排周"))
-		var t2: String = "年度总决选颁奖" if is_daesang else ("月底缴房租 ₩15k" if is_rent else "随时立项 / 外训营业")
+		var is_season_flip: bool = (wi == 14 or wi == 27 or wi == 40)
+		var tag_s: String = "👑 大赏" if is_daesang else ("🌸 换季" if is_season_flip else "W%d" % wi)
+		var t1: String = "年末演艺大赏!" if is_daesang else ("新专制作中" if (is_today and state.is_production()) else ("回归打歌周!" if (is_today and state.phase != "prep") else ("进入新季度" if is_season_flip else "自由安排周")))
+		var t2: String = "年度总决选颁奖" if is_daesang else ("乐坛风口刷新" if is_season_flip else "随时立项 / 外训营业")
 		var card := _CalendarDayCell.new()
 		card.setup_cell("第%d周 · %d月" % [wi, m_num], tag_s, t1, t2, is_past, is_today, is_daesang)
 		grid.add_child(card)
